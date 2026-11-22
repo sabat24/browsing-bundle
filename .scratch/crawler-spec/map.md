@@ -27,9 +27,7 @@ A locked spec for the Crawler Composer package in this repo: product boundary, S
 - Flex recipe and CI for the package.
 - Semver / BC policy once a public API exists.
 - How local path-repos vs tagged versions are used while flights is first consumer.
-- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts; their *needs* still feed [Inventory consumer browsing requirements](issues/01-inventory-consumer-browsing-requirements.md)).
-- Translator headful captcha and long-lived single-profile worker rules, until inventory shows they must be v1.
-- Logistic Chrome profile locking and SessionIdentity (stable UA), until inventory shows they must be v1.
+- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). Their needs are inventoried; v1 vs later is [v1 capability set](issues/04-v1-capability-set.md).
 
 ## Out of scope
 
