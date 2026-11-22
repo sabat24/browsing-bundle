@@ -2,12 +2,12 @@
 
 ## Destination
 
-A locked spec for the Crawler Composer package in this repo: product boundary, Session model, transports, browse/scrape façades, packaging/hosting, and a whole-flights adoption plan. Complete enough that a later session can write the bundle and cut flights over (HTTP Crawler plus Airline Chrome capture) without further product decisions. Site parsers stay in apps. This map does not extract PHP or migrate apps.
+A locked spec for **Browsing** (`sabat24/browsing-bundle`) in this repo: product boundary, Session model, transports, browse/scrape façades, packaging/hosting, and a whole-flights adoption plan. Complete enough that a later session can write the bundle and cut flights over (HTTP Crawler plus Airline Chrome capture) without further product decisions. Site parsers stay in apps. This map does not extract PHP or migrate apps.
 
 ## Notes
 
 - Domain: site browsing as a reusable Symfony bundle. Skills: grilling, domain-modeling, research. DDD layers follow cook-it; bundle packaging follows live-grid (`*Bundle`, DI Extension, `Resources/config`).
-- Language: [GLOSSARY.md](../../../GLOSSARY.md). Architecture: [0001-one-crawler-context](../../../docs/adr/0001-one-crawler-context.md).
+- Language: [GLOSSARY.md](../../../GLOSSARY.md). Architecture: [0001-one-crawler-context](../../../docs/adr/0001-one-crawler-context.md), [0002-package-identity](../../../docs/adr/0002-package-identity.md).
 - One bounded context. Session aggregate. Browse façade (act) and scrape façade (generic read). Three transports (HttpClient, HttpBrowser, Chrome); consumer chooses, per-request override; Chrome is a Composer extra.
 - Session is the bundle concept, not User. Cookie provider port; filesystem default. Apps bind users (Luxmed `user-{id}`).
 - Consumers that constrain the spec: flights, typy, luxmed, logistic/php, translator. First cutover is whole flights. Other cutovers are later efforts.
@@ -21,6 +21,8 @@ A locked spec for the Crawler Composer package in this repo: product boundary, S
 - [Inventory consumer browsing requirements](issues/01-inventory-consumer-browsing-requirements.md): HTTP is SessionKey + cookies + HttpBrowser GET (Luxmed POST/headers/cookie-port override); Chrome is three lifecycles (flights ephemeral JSON capture, logistic named profile+flock, translator long-lived headful) — findings: [research file](research/inventory-consumer-browsing-requirements.md)
 
 - [Package hosting options](issues/02-package-hosting-options.md): Public Packagist, VCS-in-each-app, Satis, or Private Packagist; GitHub Packages has no Composer registry; no hosting choice yet — findings: [research file](research/package-hosting-options.md)
+
+- [Package identity](issues/03-package-identity.md): `sabat24/browsing-bundle`, MIT, Packagist.org, namespace `sabat24\Browsing\` — [0002-package-identity](../../../docs/adr/0002-package-identity.md)
 
 ## Not yet specified
 

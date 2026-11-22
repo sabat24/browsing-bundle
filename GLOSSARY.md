@@ -1,15 +1,15 @@
-# Crawler
+# Browsing
 
-The reusable browsing tool: isolate a Session, drive a site, and read generic structure from that session. Consuming apps own site-specific parsers.
+The reusable browsing tool: isolate a Session, drive a site (HTTP, simplified browser, or Chrome), and read generic structure from that session. Consuming apps own site-specific parsers.
 
 ## Language
 
-**Crawler**:
-The product and its one bounded context. Technical browsing of sites as a Session: navigate and act, and generic reads from the current state.
-_Avoid_: spider, two-context split of Crawler vs Scraper, site driver
+**Browsing**:
+The product and its one bounded context. Driving a site as a Session: navigate and act, and generic reads from the current state.
+_Avoid_: Crawler (as the published product name), SiteSession, spider, two-context split of Crawler vs Scraper, site driver
 
 **Session**:
-An isolated browsing identity: cookies, optional headers, cookie and identity ports, default transport. Apps may key a Session with a user id; the bundle has no User.
+An isolated browsing identity: cookies, optional headers, cookie and identity ports, default transport. Apps may key a Session with a user id; the bundle has no User. Session is a feature of Browsing, not the product.
 _Avoid_: User, account, login
 
 **Transport**:
