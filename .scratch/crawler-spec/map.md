@@ -18,6 +18,10 @@ A locked spec for the Crawler Composer package in this repo: product boundary, S
 
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
+- [Inventory consumer browsing requirements](issues/01-inventory-consumer-browsing-requirements.md): HTTP is SessionKey + cookies + HttpBrowser GET (Luxmed POST/headers/cookie-port override); Chrome is three lifecycles (flights ephemeral JSON capture, logistic named profile+flock, translator long-lived headful) — findings: [research file](research/inventory-consumer-browsing-requirements.md)
+
+- [Package hosting options](issues/02-package-hosting-options.md): Public Packagist, VCS-in-each-app, Satis, or Private Packagist; GitHub Packages has no Composer registry; no hosting choice yet — findings: [research file](research/package-hosting-options.md)
+
 ## Not yet specified
 
 - Flex recipe and CI for the package.

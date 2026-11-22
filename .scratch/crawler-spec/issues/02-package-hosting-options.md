@@ -1,7 +1,7 @@
 # Package hosting options
 
 Type: research
-Status: open
+Status: resolved
 Blocked by:
 
 ## Question
@@ -21,3 +21,9 @@ Constraints to check against the environment: these apps currently have no Satis
 For each option: auth model, how `composer update` works in Dockerized Symfony apps, tagging/versions, cost, and whether a private package can still use Flex. Recommend nothing as a decision — list facts and trade-offs. This ticket unblocks [Package identity](03-package-identity.md).
 
 Write findings to `.scratch/crawler-spec/research/package-hosting-options.md`.
+
+## Answer
+
+Public Packagist is the only zero-config path for these apps; Packagist.org cannot host private code. GitHub Packages has no Composer registry. A private package is consumed as a VCS URL in each app, via Satis (`composer` repo of static `packages.json`), or via Private Packagist (from €59/mo Cloud). These five apps have no Satis/registry today (GWO’s `https://packages.gwo.pl` is a different stack); four remotes are already Bitbucket. Flex still works for a private package through a separate recipe endpoint, or with no recipe. No hosting decision.
+
+Findings: [research/package-hosting-options.md](../research/package-hosting-options.md).
