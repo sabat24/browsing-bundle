@@ -1,6 +1,6 @@
-# Crawler
+# Browsing
 
-Reusable Symfony bundle for site browsing: sessions, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a session. Site parsers stay in consuming apps.
+Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: sessions, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a session. Site parsers stay in consuming apps. PHP namespace: `sabat24\Browsing\`.
 
 This repo is the package home. PHP is specified by the wayfinder map and written after that map is clear.
 
