@@ -1,7 +1,7 @@
 # Inventory consumer browsing requirements
 
 Type: research
-Status: open
+Status: resolved
 Blocked by:
 
 ## Question
@@ -19,3 +19,9 @@ Primary sources are the local trees:
 - `/home/sabat/projects/translator` Google Translate Chrome session
 
 Write findings to `.scratch/crawler-spec/research/inventory-consumer-browsing-requirements.md` with citations to files. This ticket unblocks [v1 capability set](04-v1-capability-set.md).
+
+## Answer
+
+HTTP crawler is SessionKey + filesystem cookies + HttpBrowser GET (Luxmed adds POST, extra headers, and a pluggable cookie provider). Chrome is three lifecycles: flights ephemeral `captureJsonResponse` (no cookies); logistic named profile + flock + cookie sync, GET-only; translator one long-lived profile with a headful captcha CLI. `findElement` exists but is unused in production; no consumer has wait-for-selector or a raw HttpClient Crawler transport.
+
+Findings: [research/inventory-consumer-browsing-requirements.md](../research/inventory-consumer-browsing-requirements.md).
