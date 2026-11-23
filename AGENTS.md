@@ -2,11 +2,31 @@
 
 Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: sessions, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a session. Site parsers stay in consuming apps. PHP namespace: `sabat24\Browsing\`.
 
-This repo is the package home. PHP is specified by the wayfinder map and written after that map is clear.
+This repo is the package home. Implement from [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md).
+
+## Runtime environment
+
+**On the host:** searching the repo, reading/editing files, `git`, and other repository operations (no PHP on the host).
+
+**In Docker (`browsing` service):** PHP 8.4, Composer, PHPUnit, PHPStan, PHPCS, Rector.
+
+- **Service name:** `browsing`
+- **Project root in container:** `/var/www` (bind-mounted from repo root)
+
+### Common commands
+
+```bash
+make up
+docker-compose exec -u 1000 browsing composer install
+make test
+make static
+make cs
+make rector
+```
 
 ## Wayfinding
 
-The spec is charted as a wayfinder map. Load [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md) at the start of a map session. Issue-tracker operations: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+Load [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md) to implement. The wayfinder map that locked it: [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md). Issue-tracker operations: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 
 ## Language
 

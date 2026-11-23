@@ -1,0 +1,9 @@
+services:
+  browsing:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+    working_dir: /var/www
+    volumes:
+      - .:/var/www
+    command: sleep infinity

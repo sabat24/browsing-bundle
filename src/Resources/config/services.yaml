@@ -1,0 +1,21 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    sabat24\Browsing\:
+        resource: '../..'
+        exclude:
+            - '../../DependencyInjection/'
+            - '../../Resources/'
+            - '../../BrowsingBundle.php'
+
+    sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider:
+        arguments:
+            $storageDir: '%browsing.cookie_dir%'
+
+    sabat24\Browsing\CookieProvider:
+        alias: sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider
+
+    sabat24\Browsing\SessionFactory:
+        public: true
