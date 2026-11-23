@@ -38,6 +38,8 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 - [HTTP Session completeness](issues/10-http-session-completeness.md): HttpClient transport, POST/`Request`, headers/Base URL, 4xx `Response`, CookieProvider global + per-open, related-domain cookies, `clear($domain)`, portal-shaped integration tests — findings: issue Answer + `SessionFactoryHttpCompletenessTest`
 
+- [Chrome network-body capture](issues/11-chrome-network-body-capture.md): `Scrape::captureNetwork`, `NetworkKeep::contains`, cookieless ephemeral Chrome GET, Composer suggest + `@group chrome` fixture tests and two CI jobs — findings: issue Answer + `SessionFactoryChromeTest`
+
 ## Not yet specified
 
 - Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights overlay hook is the pattern they copy; the playbooks themselves are later efforts.

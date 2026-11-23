@@ -6,6 +6,7 @@ namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use sabat24\Browsing\Browse;
+use sabat24\Browsing\Scrape;
 use sabat24\Browsing\SessionFactory;
 use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
@@ -31,6 +32,7 @@ final class SessionFactoryHttpBrowserTest extends KernelTestCase
 
         self::assertSame('integration-session', $session->key()->value);
         self::assertInstanceOf(Browse::class, $session->browse());
+        self::assertInstanceOf(Scrape::class, $session->scrape());
     }
 
     public function testBrowseGetReturnsHtmlPage(): void

@@ -6,7 +6,9 @@ namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\CookieProvider;
+use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
+use sabat24\Browsing\Scrape;
 use sabat24\Browsing\Session;
 use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Transport;
@@ -23,7 +25,9 @@ final class HttpSession implements Session
 
     private ?CookieJar $httpClientCookieJar = null;
 
-  /**
+    private ?EphemeralChromeExecutor $chromeExecutor = null;
+
+    /**
      * @param array<string, string> $sessionHeaders
      */
     public function __construct(
@@ -49,10 +53,16 @@ final class HttpSession implements Session
             $this->sessionHeaders,
             $this->baseUrl,
             new SessionCookieSynchronizer(),
+            $this->getChromeExecutor(),
             $this->getBrowser(...),
             $this->getHttpClient(...),
             $this->getHttpClientCookieJar(...),
         );
+    }
+
+    public function scrape(): Scrape
+    {
+        return new ChromeScrape($this->baseUrl, $this->getChromeExecutor());
     }
 
     public function clear(?string $domain = null): void
@@ -71,6 +81,11 @@ final class HttpSession implements Session
 
         $this->expireDomainFromJar($this->browser?->getCookieJar(), $domain);
         $this->expireDomainFromJar($this->httpClientCookieJar, $domain);
+    }
+
+    private function getChromeExecutor(): EphemeralChromeExecutor
+    {
+        return $this->chromeExecutor ??= new EphemeralChromeExecutor();
     }
 
     private function getBrowser(): HttpBrowser

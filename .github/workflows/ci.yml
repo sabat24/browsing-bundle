@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  chrome-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sockets, zip
+      - name: Install Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+      - name: Install dependencies
+        env:
+          CHROME_PATH: /usr/bin/chromium
+        run: |
+          composer install --no-interaction
+      - name: PHPUnit with Chrome
+        env:
+          CHROME_PATH: /usr/bin/chromium
+        run: vendor/bin/phpunit
+
+  http-only-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: zip
+      - name: Install dependencies without Chrome library
+        run: |
+          composer install --no-interaction
+          composer remove --dev chrome-php/chrome --no-interaction
+      - name: PHPUnit without Chrome group
+        run: vendor/bin/phpunit --exclude-group chrome

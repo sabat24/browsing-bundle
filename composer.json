@@ -18,7 +18,11 @@
         "symfony/mime": "^8.1",
         "symfony/yaml": "^8.1"
     },
+    "suggest": {
+        "chrome-php/chrome": "Enable Chrome transport and network-body capture (^1.16)"
+    },
     "require-dev": {
+        "chrome-php/chrome": "^1.16",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",

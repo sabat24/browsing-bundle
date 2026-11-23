@@ -220,7 +220,7 @@ Do **not** copy flights `CrawlerClientTest` as a pattern: that suite constructs 
 
 ### Coverage
 
-Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient and HttpBrowser only; Chrome remains issue 11. Stories 36+ and cutover rows stay open until issues 11–15.
+Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remain issue 12; cutover/publish rows stay open until issues 12–15.
 
 | Story | Status | Seam | Test |
 |-------|--------|------|------|
@@ -240,15 +240,15 @@ Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient 
 | 14 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBaseUrlResolvesRelativeUrls |
 | 15 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testAbsoluteUrlIgnoresBaseUrl |
 | 16 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testRelativeUrlWithoutBaseUrlThrows |
-| 17 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear |
-| 18 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowseGetWorksOnTransport |
+| 17 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear (browse + scrape) |
+| 18 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowseGetWorksOnTransport; SessionFactoryChromeTest::testBrowseGetChromeReturnsPageHtml |
 | 19 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testBrowseGetAcceptsQueryParameters |
 | 20 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowsePostEchoesBody |
-| 21 | implementation-gap | SessionFactory | none |
+| 21 | covered | SessionFactory | SessionFactoryChromeTest::testBrowsePostOnChromeThrows |
 | 22 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowseRequestObject |
 | 23 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testRequestHelpers |
 | 24 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testSessionHeadersMergeUnderPerRequestHeaders |
-| 25 | implementation-gap | SessionFactory | none |
+| 25 | covered | SessionFactory | SessionFactoryChromeTest::testUserAgentOnChromeGet |
 | 26 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testUserAgentArgumentThrowsOnHttpTransports |
 | 27 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testBrowseGetReturnsHtmlPage |
 | 28 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testHttp4xxReturnsResponse |
@@ -259,17 +259,17 @@ Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient 
 | 33 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testCookiesOptionOnOpenUsesCustomProvider |
 | 34 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testClearWipesSession |
 | 35 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testClearDomainWipesOnlyOneHost |
-| 36 | implementation-gap | SessionFactory | none |
-| 37 | implementation-gap | SessionFactory | none |
-| 38 | implementation-gap | SessionFactory | none |
-| 39 | implementation-gap | SessionFactory | none |
-| 40 | implementation-gap | SessionFactory | none |
-| 41 | implementation-gap | SessionFactory | none |
-| 42 | implementation-gap | SessionFactory | none |
-| 43 | implementation-gap | SessionFactory | none |
-| 44 | implementation-gap | SessionFactory | none |
-| 45 | implementation-gap | SessionFactory | none |
-| 46 | implementation-gap | SessionFactory | none |
+| 36 | covered | SessionFactory | SessionFactoryChromeTest::testChromeIsCookieless |
+| 37 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkReturnsMatchedBodyAndUrl |
+| 38 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkReturnsMatchedBodyAndUrl |
+| 39 | covered | SessionFactory | SessionFactoryChromeTest::testPageHtmlComesFromBrowseNotCapture |
+| 40 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkAcceptsCustomKeepClosure (decoy vs primary) |
+| 41 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkThrowsWhenNoMatch |
+| 42 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkReturnsMatchedBodyAndUrl |
+| 43 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkAcceptsCustomKeepClosure |
+| 44 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkThrowsWhenNoMatch |
+| 45 | covered | SessionFactory | SessionFactoryChromeTest::testEphemeralProfileRemovedAfterCapture |
+| 46 | covered | SessionFactory | SessionFactoryChromeTest::testUserAgentOnChromeGet (capture passes same launch option) |
 | 47 | implementation-gap | SessionFactory | none |
 | 48 | implementation-gap | SessionFactory | none |
 | 49 | implementation-gap | SessionFactory | none |
@@ -278,8 +278,8 @@ Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient 
 | 52 | implementation-gap | SessionFactory | none |
 | 53 | implementation-gap | SessionFactory | none |
 | 54 | implementation-gap | SessionFactory | none |
-| 55 | implementation-gap | SessionFactory | none |
-| 56 | implementation-gap | SessionFactory | none |
+| 55 | covered | SessionFactory | composer.json suggest + CI http-only-suite job |
+| 56 | covered | SessionFactory | CI http-only-suite job (`composer remove` + `--exclude-group chrome`) |
 | 57 | implementation-gap | SessionFactory | none |
 | 58 | implementation-gap | SessionFactory | none |
 | 59 | implementation-gap | SessionFactory | none |
@@ -312,16 +312,16 @@ Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient 
 | 86 | implementation-gap | SessionFactory | none |
 | 87 | implementation-gap | SessionFactory | none |
 | 88 | implementation-gap | SessionFactory | none |
-| 89 | implementation-gap | SessionFactory | none |
-| 90 | implementation-gap | SessionFactory | none |
-| 91 | implementation-gap | SessionFactory | none |
-| 92 | implementation-gap | SessionFactory | none |
+| 89 | covered | SessionFactory | SessionFactoryChromeTest + ChromeTestRequirements |
+| 90 | covered | SessionFactory | SessionFactoryChromeTest (local xhr fixture) |
+| 91 | covered | SessionFactory | .github/workflows/ci.yml chrome-suite job |
+| 92 | covered | SessionFactory | .github/workflows/ci.yml http-only-suite job |
 | 93 | implementation-gap | SessionFactory | none |
 | 94 | implementation-gap | SessionFactory | none |
 | 95 | implementation-gap | SessionFactory | none |
 | 96 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPortalShapedSequence |
-| 97 | implementation-gap | SessionFactory | none |
-| 98 | implementation-gap | SessionFactory | none |
+| 97 | covered | SessionFactory | SessionFactoryChromeTest::testPerRequestChromeOverrideDoesNotStick |
+| 98 | covered | SessionFactory | EphemeralChromeExecutor (no public lifecycle enum; named/long-lived later) |
 | 99 | implementation-gap | SessionFactory | none |
 | 100 | implementation-gap | SessionFactory | none |
 | 101 | implementation-gap | SessionFactory | none |
