@@ -6,6 +6,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+    environment:
+      CHROME_PATH: /usr/bin/chromium
     extra_hosts:
       - "sub.example.test:127.0.0.1"
       - "other.example.test:127.0.0.1"

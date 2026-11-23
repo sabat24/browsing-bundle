@@ -6,6 +6,7 @@ namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\CookieProvider;
+use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
 use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
 use sabat24\Browsing\Infrastructure\Http\SessionUrlResolver;
@@ -33,6 +34,7 @@ final readonly class HttpBrowse implements Browse
         private array $sessionHeaders,
         private ?string $baseUrl,
         private SessionCookieSynchronizer $cookieSynchronizer,
+        private EphemeralChromeExecutor $chromeExecutor,
         private mixed $browserFactory,
         private mixed $httpClientFactory,
         private mixed $httpClientCookieJarFactory,
@@ -70,20 +72,29 @@ final readonly class HttpBrowse implements Browse
         ?Transport $transport = null,
         ?string $userAgent = null,
     ): Response {
-        if ($userAgent !== null) {
+        $effectiveTransport = $transport ?? $this->defaultTransport;
+
+        if ($userAgent !== null && $effectiveTransport !== Transport::Chrome) {
             throw new \InvalidArgumentException('userAgent on HTTP transports is not supported.');
         }
-
-        $effectiveTransport = $transport ?? $this->defaultTransport;
 
         return match ($effectiveTransport) {
             Transport::HttpBrowser => $this->executeWithHttpBrowser($request),
             Transport::HttpClient => $this->executeWithHttpClient($request),
-            Transport::Chrome => throw new \InvalidArgumentException(sprintf(
-                'Transport "%s" is not supported for browse()->request.',
-                $effectiveTransport->value,
-            )),
+            Transport::Chrome => $this->executeWithChrome($request, $userAgent),
         };
+    }
+
+    private function executeWithChrome(Request $request, ?string $userAgent): Response
+    {
+        if (strtoupper($request->method) !== 'GET') {
+            throw new \InvalidArgumentException('browse()->post on Chrome is not supported.');
+        }
+
+        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
+
+        return $this->chromeExecutor->getPage($requestUrl, $userAgent);
     }
 
     private function executeWithHttpBrowser(Request $request): Response

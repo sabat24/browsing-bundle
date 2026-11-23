@@ -17,6 +17,47 @@ if ($path === '/page') {
     return;
 }
 
+if ($path === '/echo-ua') {
+    header('Content-Type: text/html; charset=UTF-8');
+    $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    $safeUa = htmlspecialchars(is_string($ua) ? $ua : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    echo '<html><body>' . $safeUa . '</body></html>';
+
+    return;
+}
+
+if ($path === '/xhr/primary') {
+    header('Content-Type: application/json; charset=UTF-8');
+    echo '{"capture":"primary"}';
+
+    return;
+}
+
+if ($path === '/xhr/decoy') {
+    header('Content-Type: application/json; charset=UTF-8');
+    echo '{"capture":"decoy"}';
+
+    return;
+}
+
+if ($path === '/xhr-page') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>fixture</h1>'
+        . '<script>fetch("/xhr/primary").then(() => fetch("/xhr/decoy"));</script>'
+        . '</body></html>';
+
+    return;
+}
+
+if ($path === '/xhr-decoy-only') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>decoy-only</h1>'
+        . '<script>fetch("/xhr/decoy");</script>'
+        . '</body></html>';
+
+    return;
+}
+
 if ($path === '/set-cookie') {
     setcookie('fixture_session', 'persisted-value', [
         'expires' => time() + 3600,

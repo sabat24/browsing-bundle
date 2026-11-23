@@ -10,5 +10,7 @@ interface Session
 
     public function browse(): Browse;
 
+    public function scrape(): Scrape;
+
     public function clear(?string $domain = null): void;
 }
