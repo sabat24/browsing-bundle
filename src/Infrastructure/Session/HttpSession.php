@@ -6,7 +6,9 @@ namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\CookieProvider;
+use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
 use sabat24\Browsing\Scrape;
 use sabat24\Browsing\Session;
@@ -25,8 +27,6 @@ final class HttpSession implements Session
 
     private ?CookieJar $httpClientCookieJar = null;
 
-    private ?EphemeralChromeExecutor $chromeExecutor = null;
-
     /**
      * @param array<string, string> $sessionHeaders
      */
@@ -36,6 +36,9 @@ final class HttpSession implements Session
         private readonly CookieProvider $cookieProvider,
         private readonly array $sessionHeaders,
         private readonly ?string $baseUrl,
+        private readonly BrowsingSettings $settings,
+        private readonly BotPreventionDelayer $delayer,
+        private readonly EphemeralChromeExecutor $chromeExecutor,
     ) {
     }
 
@@ -53,7 +56,9 @@ final class HttpSession implements Session
             $this->sessionHeaders,
             $this->baseUrl,
             new SessionCookieSynchronizer(),
-            $this->getChromeExecutor(),
+            $this->delayer,
+            $this->chromeExecutor,
+            $this->settings,
             $this->getBrowser(...),
             $this->getHttpClient(...),
             $this->getHttpClientCookieJar(...),
@@ -62,7 +67,7 @@ final class HttpSession implements Session
 
     public function scrape(): Scrape
     {
-        return new ChromeScrape($this->baseUrl, $this->getChromeExecutor());
+        return new ChromeScrape($this->baseUrl, $this->delayer, $this->chromeExecutor);
     }
 
     public function clear(?string $domain = null): void
@@ -83,25 +88,10 @@ final class HttpSession implements Session
         $this->expireDomainFromJar($this->httpClientCookieJar, $domain);
     }
 
-    private function getChromeExecutor(): EphemeralChromeExecutor
-    {
-        return $this->chromeExecutor ??= new EphemeralChromeExecutor();
-    }
-
     private function getBrowser(): HttpBrowser
     {
         if ($this->browser === null) {
-            $client = HttpClient::create([
-                'headers' => [
-                    'User-Agent' => 'Mozilla/5.0 (compatible; sabat24/browsing-bundle)',
-                    'Accept' => 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-                ],
-                'timeout' => 30,
-                'max_redirects' => 5,
-                'verify_peer' => false,
-                'verify_host' => false,
-            ]);
-
+            $client = HttpClient::create($this->settings->httpClientOptions());
             $this->browser = new HttpBrowser($client);
         }
 
@@ -110,16 +100,7 @@ final class HttpSession implements Session
 
     private function getHttpClient(): HttpClientInterface
     {
-        $this->httpClient ??= HttpClient::create([
-            'headers' => [
-                'User-Agent' => 'Mozilla/5.0 (compatible; sabat24/browsing-bundle)',
-                'Accept' => 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-            ],
-            'timeout' => 30,
-            'max_redirects' => 5,
-            'verify_peer' => false,
-            'verify_host' => false,
-        ]);
+        $this->httpClient ??= HttpClient::create($this->settings->httpClientOptions());
 
         return $this->httpClient;
     }

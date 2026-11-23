@@ -40,6 +40,8 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 - [Chrome network-body capture](issues/11-chrome-network-body-capture.md): `Scrape::captureNetwork`, `NetworkKeep::contains`, cookieless ephemeral Chrome GET, Composer suggest + `@group chrome` fixture tests and two CI jobs — findings: issue Answer + `SessionFactoryChromeTest`
 
+- [Bot prevention and bundle config](issues/12-bot-prevention-and-bundle-config.md): Extension `bot_prevention` / `http` / `chrome` YAML, delay before requests, Chrome cooldown + scroll, consumer HTTP defaults, boots without YAML — findings: issue Answer + `SessionFactoryBotPreventionTest`
+
 ## Not yet specified
 
 - Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights overlay hook is the pattern they copy; the playbooks themselves are later efforts.

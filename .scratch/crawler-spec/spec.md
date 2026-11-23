@@ -270,19 +270,19 @@ Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remai
 | 44 | covered | SessionFactory | SessionFactoryChromeTest::testCaptureNetworkThrowsWhenNoMatch |
 | 45 | covered | SessionFactory | SessionFactoryChromeTest::testEphemeralProfileRemovedAfterCapture |
 | 46 | covered | SessionFactory | SessionFactoryChromeTest::testUserAgentOnChromeGet (capture passes same launch option) |
-| 47 | implementation-gap | SessionFactory | none |
-| 48 | implementation-gap | SessionFactory | none |
-| 49 | implementation-gap | SessionFactory | none |
-| 50 | implementation-gap | SessionFactory | none |
-| 51 | implementation-gap | SessionFactory | none |
-| 52 | implementation-gap | SessionFactory | none |
-| 53 | implementation-gap | SessionFactory | none |
-| 54 | implementation-gap | SessionFactory | none |
+| 47 | covered | SessionFactory | SessionFactoryBotPreventionTest::testConfiguredDelaySlowsHttpGet |
+| 48 | covered | SessionFactory | SessionFactoryBotPreventionTest::testBootsWithExtensionDefaultsAndNoForcedDelay |
+| 49 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeCooldownAfterCloseIsConfigurable |
+| 50 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeGetPerformsPostNavigationScroll |
+| 51 | covered | SessionFactory | SessionFactoryBotPreventionTest (no override port; numbers-only YAML) |
+| 52 | covered | SessionFactory | SessionFactoryBotPreventionTest::testHttpDefaultHeadersFromExtension; timeout; max_redirects |
+| 53 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeGetPerformsPostNavigationScroll (stealth flags not asserted) |
+| 54 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeDefaultUserAgentMatchesHttpBundleDefault; README + CHROME_PATH |
 | 55 | covered | SessionFactory | composer.json suggest + CI http-only-suite job |
 | 56 | covered | SessionFactory | CI http-only-suite job (`composer remove` + `--exclude-group chrome`) |
 | 57 | implementation-gap | SessionFactory | none |
-| 58 | implementation-gap | SessionFactory | none |
-| 59 | implementation-gap | SessionFactory | none |
+| 58 | covered | SessionFactory | SessionFactoryBotPreventionTest::testBootsWithExtensionDefaultsAndNoForcedDelay + ExtensionDefaultsKernel |
+| 59 | covered | SessionFactory | SessionFactoryBotPreventionTest::testHttpHeadersOverrideViaYaml; testConfiguredDelaySlowsHttpGet |
 | 60 | implementation-gap | SessionFactory | none |
 | 61 | implementation-gap | SessionFactory | none |
 | 62 | implementation-gap | SessionFactory | none |

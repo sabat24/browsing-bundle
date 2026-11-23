@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing\Infrastructure\Chrome;
 
+use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Response;
 use HeadlessChromium\BrowserFactory;
 use HeadlessChromium\Communication\Message;
 use HeadlessChromium\Page;
 
-final class EphemeralChromeExecutor
+final readonly class EphemeralChromeExecutor
 {
-    private const int TIMEOUT_MS = 30_000;
+    public function __construct(
+        private BrowsingSettings $settings,
+        private BotPreventionDelayer $delayer,
+    ) {
+    }
 
     public static function ensureChromeLibraryAvailable(): void
     {
@@ -25,14 +31,14 @@ final class EphemeralChromeExecutor
     public function getPage(string $url, ?string $userAgent = null): Response
     {
         self::ensureChromeLibraryAvailable();
-        $binaryPath = ChromeBinaryResolver::resolve();
+        $binaryPath = ChromeBinaryResolver::resolve($this->settings->chromeBinary());
         $userDataDir = $this->createProfileDir();
 
         $browserFactory = new BrowserFactory($binaryPath);
-        $agent = $userAgent ?? 'Mozilla/5.0 (compatible; sabat24/browsing-bundle)';
+        $agent = $userAgent ?? $this->settings->defaultUserAgent();
 
         $browser = $browserFactory->createBrowser([
-            'headless' => true,
+            'headless' => $this->settings->chromeHeadless(),
             'noSandbox' => true,
             'customFlags' => [
                 '--disable-gpu',
@@ -47,10 +53,17 @@ final class EphemeralChromeExecutor
             $page = $browser->createPage();
             $navigation = $page->navigate($url);
 
+            $timeoutMs = $this->settings->chromeTimeoutMs();
+
             try {
-                $navigation->waitForNavigation(Page::NETWORK_IDLE, self::TIMEOUT_MS);
+                $navigation->waitForNavigation(Page::NETWORK_IDLE, $timeoutMs);
             } catch (\Throwable) {
             }
+
+            $this->simulateHumanScroll($page);
+            $page->evaluate(
+                'document.documentElement.setAttribute("data-browsing-scroll-y", String(window.scrollY));',
+            );
 
             $html = $page->evaluate('document.documentElement.outerHTML')->getReturnValue();
             $content = is_string($html) ? $html : '';
@@ -62,6 +75,7 @@ final class EphemeralChromeExecutor
             return new Response(200, $currentUrl, $content, []);
         } finally {
             $browser->close();
+            $this->delayer->delayAfterChromeClose();
             $this->removeProfileDir($userDataDir);
         }
     }
@@ -72,14 +86,14 @@ final class EphemeralChromeExecutor
     public function captureNetwork(string $url, callable $keep, ?string $userAgent = null): Response
     {
         self::ensureChromeLibraryAvailable();
-        $binaryPath = ChromeBinaryResolver::resolve();
+        $binaryPath = ChromeBinaryResolver::resolve($this->settings->chromeBinary());
         $userDataDir = $this->createProfileDir();
 
         $browserFactory = new BrowserFactory($binaryPath);
-        $agent = $userAgent ?? 'Mozilla/5.0 (compatible; sabat24/browsing-bundle)';
+        $agent = $userAgent ?? $this->settings->defaultUserAgent();
 
         $browser = $browserFactory->createBrowser([
-            'headless' => true,
+            'headless' => $this->settings->chromeHeadless(),
             'noSandbox' => true,
             'customFlags' => [
                 '--disable-gpu',
@@ -194,12 +208,16 @@ final class EphemeralChromeExecutor
 
             $navigation = $page->navigate($url);
 
+            $timeoutMs = $this->settings->chromeTimeoutMs();
+
             try {
-                $navigation->waitForNavigation(Page::NETWORK_IDLE, self::TIMEOUT_MS);
+                $navigation->waitForNavigation(Page::NETWORK_IDLE, $timeoutMs);
             } catch (\Throwable) {
             }
 
-            $deadline = microtime(true) + (self::TIMEOUT_MS / 1000);
+            $this->simulateHumanScroll($page);
+
+            $deadline = microtime(true) + ($timeoutMs / 1000);
 
             while ($capturedBody === null && microtime(true) < $deadline) {
                 usleep(250_000);
@@ -215,7 +233,18 @@ final class EphemeralChromeExecutor
             return new Response($capturedStatus, $capturedUrl, $capturedBody, []);
         } finally {
             $browser->close();
+            $this->delayer->delayAfterChromeClose();
             $this->removeProfileDir($userDataDir);
+        }
+    }
+
+    private function simulateHumanScroll(Page $page): void
+    {
+        try {
+            $scrollY = random_int(100, 400);
+            $page->evaluate("window.scrollTo(0, {$scrollY});");
+            usleep(random_int(200_000, 800_000));
+        } catch (\Throwable) {
         }
     }
 
