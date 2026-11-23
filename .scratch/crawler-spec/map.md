@@ -28,7 +28,7 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 - [Public API façades](issues/05-public-api-facades.md): `SessionFactory::open` → Session handle with browse/scrape; `captureNetwork($url, keep:)`; `NetworkKeep::contains` — stub: [Browsing.php](prototype/Browsing.php)
 
-- [Flights cutover plan](issues/06-flights-cutover-plan.md): Packagist require + delete in-tree Crawler/Chrome; callers use `SessionFactory` / `captureNetwork`; local overlay is a committed hook that regenerates gitignored `composer.local.json` — findings: [research file](research/local-bundle-consumption.md)
+- [Flights cutover plan](issues/06-flights-cutover-plan.md): path require `^0.1` until Packagist + delete in-tree Crawler/Chrome; callers use `SessionFactory` / `captureNetwork`; local checkout is a Compose volume at `/opt/browsing-bundle` — findings: [research file](research/local-bundle-consumption.md)
 
 - [Semver / BC policy](issues/07-semver-bc-policy.md): first tag 0.1.0, no BC on 0.x; flights `^0.1` and bump per 0.y; 1.0 when five apps have no in-tree browsing, then Symfony-like BC (patch may be a small enhancement)
 
@@ -42,9 +42,17 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 - [Bot prevention and bundle config](issues/12-bot-prevention-and-bundle-config.md): Extension `bot_prevention` / `http` / `chrome` YAML, delay before requests, Chrome cooldown + scroll, consumer HTTP defaults, boots without YAML — findings: issue Answer + `SessionFactoryBotPreventionTest`
 
+- [Public 0.1.0](issues/13-public-0.1.0.md): local 0.1.0 prep (README, CI matrix, Composer metadata test); GitHub/Packagist send deferred to 1.0; standing path is the consume path until then — findings: issue Answer + README + `.github/workflows/ci.yml`
+
+- [Flights local overlay](issues/14-flights-local-overlay.md): overlay hook + `composer.local.json` — **superseded** by [16 Standing path consumption](issues/16-standing-path-consumption.md)
+
+- [Standing path consumption](issues/16-standing-path-consumption.md): committed path `/opt/browsing-bundle` plus gitignored Compose volume; no PHP hook, no second lock; Packagist and vendor bind-mount after 1.0 — findings: issue Answer + flights `docker-compose.override.yml.dist` + AGENTS.md
+
+- [Flights whole cutover](issues/15-flights-whole-cutover.md): flights requires `^0.1` from path repo; in-tree Crawler and Airline Chrome session deleted; callers on `SessionFactory` / `captureNetwork`; tests stub bundle — findings: issue Answer + flights `config/packages/browsing.yaml` + caller tests
+
 ## Not yet specified
 
-- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights overlay hook is the pattern they copy; the playbooks themselves are later efforts.
+- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights path repository plus Compose volume is the pattern they copy; the playbooks themselves are later efforts.
 
 ## Out of scope
 

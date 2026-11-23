@@ -5,6 +5,39 @@ on:
   pull_request:
 
 jobs:
+  qa:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.4'
+            dependency: default
+          - php: '8.4'
+            dependency: prefer-lowest
+          - php: '8.5'
+            dependency: default
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: zip
+          coverage: none
+      - name: Install dependencies
+        run: |
+          if [ "${{ matrix.dependency }}" = prefer-lowest ]; then
+            composer update --no-interaction --no-progress --prefer-lowest --prefer-stable
+          else
+            composer install --no-interaction --no-progress
+          fi
+      - name: PHPUnit
+        run: vendor/bin/phpunit --exclude-group chrome
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=512M --no-progress
+      - name: PHPCS
+        run: vendor/bin/phpcs --standard=phpcs.xml.dist
+
   chrome-suite:
     runs-on: ubuntu-latest
     steps:
@@ -21,11 +54,15 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/chromium
         run: |
-          composer install --no-interaction
+          composer install --no-interaction --no-progress
       - name: PHPUnit with Chrome
         env:
           CHROME_PATH: /usr/bin/chromium
         run: vendor/bin/phpunit
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=512M --no-progress
+      - name: PHPCS
+        run: vendor/bin/phpcs --standard=phpcs.xml.dist
 
   http-only-suite:
     runs-on: ubuntu-latest
@@ -37,7 +74,7 @@ jobs:
           extensions: zip
       - name: Install dependencies without Chrome library
         run: |
-          composer install --no-interaction
+          composer install --no-interaction --no-progress
           composer remove --dev chrome-php/chrome --no-interaction
       - name: PHPUnit without Chrome group
         run: vendor/bin/phpunit --exclude-group chrome

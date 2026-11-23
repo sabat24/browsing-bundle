@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\Scrape;
 use sabat24\Browsing\SessionFactory;
+use sabat24\Browsing\SessionFactoryInterface;
 use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -21,7 +22,7 @@ final class SessionFactoryHttpBrowserTest extends KernelTestCase
     {
         self::bootKernel();
         $container = static::getContainer();
-        $sessions = $container->get(SessionFactory::class);
+        $sessions = $container->get(SessionFactoryInterface::class);
         self::assertInstanceOf(SessionFactory::class, $sessions);
         $this->sessions = $sessions;
     }

@@ -12,20 +12,22 @@ Blocked by [Package identity](03-package-identity.md), [v1 capability set](04-v1
 
 ## Answer
 
-One change, after the first Packagist tag. Constraint `^0.1` from [Semver / BC policy](07-semver-bc-policy.md). Callers use [Public API façades](05-public-api-facades.md). This map does not perform the cutover.
+One change, before Packagist (GitHub/Packagist send is 1.0). Constraint `^0.1` from [Semver / BC policy](07-semver-bc-policy.md). Callers use [Public API façades](05-public-api-facades.md). This map does not perform the cutover.
 
-### Composer (committed)
+### Composer (committed, until Packagist)
 
-`composer require sabat24/browsing-bundle` from Packagist.org, Chrome extra enabled. No `repositories` path in committed `composer.json`. `composer.lock` always records the Packagist tag. Deploy/CI/MyDevil never see a path package.
+`composer require sabat24/browsing-bundle:^0.1` with a committed path repository at `/opt/browsing-bundle` (`symlink: true`, `options.versions` `0.1.0`). Chrome extra is already in flights. Lock records a path dist. Deploy/CI/MyDevil cannot `composer install` without that volume; accepted until 1.0.
 
-### Local overlay (opt-in, automatic)
+After the Packagist tag: delete the `repositories` entry, `composer update` from Packagist, commit lock. Stories 63–64.
 
-Not a global symlink: other apps keep their Packagist pins. Facts: [local bundle consumption](../research/local-bundle-consumption.md).
+### Local checkout (Compose volume)
 
-- Committed `post-install-cmd` / `post-update-cmd` no-ops unless a gitignored overlay marker is present (Compose volume + path/versions).
-- `composer require` / `update` always use committed `composer.json` + `composer.lock`. Do **not** set `COMPOSER` on the container (that would write the gitignored file and skip committed json).
-- When the marker exists, the hook **regenerates** `composer.local.json` from current `composer.json` (path repo, `symlink: true`, `options.versions` satisfying this app’s constraint — usually the locked Packagist version), then `COMPOSER=composer.local.json composer update sabat24/browsing-bundle`. `composer.local.lock` is gitignored.
-- Gitignored `docker-compose.override.yml` bind-mounts the host checkout to that path URL. Committed compose still mounts only the app. Refresh of the local json is the hook, not a hand copy.
+Not a global symlink: other apps without the path repository are unaffected. Facts: [local bundle consumption](../research/local-bundle-consumption.md).
+
+- Gitignored `docker-compose.override.yml` bind-mounts the host checkout at `/opt/browsing-bundle`. Committed compose still mounts only the app.
+- `composer require` / `update` write committed `composer.json` / `composer.lock`. No `COMPOSER=` filename, no second lock, no PHP hook.
+- `composer update sabat24/browsing-bundle` (volume present) symlinks `vendor/` to the checkout.
+- After Packagist, local edits in one app are an optional volume over `vendor/sabat24/browsing-bundle`.
 
 ### Delete (no wrapper)
 
@@ -42,3 +44,7 @@ Register `BrowsingBundle` and add bundle YAML by hand in the same change. Flex r
 `WizzairTimetableResponseParser`, `WizzairNetworkMapParser`, `WizzairSearchUrlBuilder`, `WizzairTimetableScraper`, `AirlineScraperRegistry`, Search planner / work items, Messenger, alerts, scrape delay/budget/shuffle/retry, `flights:network:sync`, `flights:scrape:plan`, `flights:wizzair:probe-timetable-limits`, `CHROME_PATH`.
 
 Messenger delay / daily budget / shuffle / retry stay in `ScrapeConfiguration`. Random UA, Chrome close-cooldown, and bundle request delay become Browsing Bot prevention / Chrome config. Messenger `DelayStamp` is not Bot prevention.
+
+## Comments
+
+Composer and local-consume sections amended by [16 Standing path consumption](16-standing-path-consumption.md): standing path until Packagist; the PHP overlay hook is gone.

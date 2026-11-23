@@ -1,73 +1,61 @@
-# Local consumption of a Packagist bundle
+# Local consumption of the Browsing bundle
 
-Question: how a Dockerized Symfony app can use a local checkout of `sabat24/browsing-bundle` without committing a path repository, without a global symlink that would smash other apps’ version pins, and without rewriting the committed `composer.lock`.
+Question: how a Dockerized Symfony app uses a local checkout of `sabat24/browsing-bundle` before Packagist exists, and how it edits that checkout after a Packagist tag, without PHP overlay machinery in the app.
 
-## Gist
+Decision: [16 Standing path consumption](../issues/16-standing-path-consumption.md). Cutover plan: [06](../issues/06-flights-cutover-plan.md).
 
-Composer has **no merge of a delta file**. The official overlay is the `COMPOSER` environment variable: it replaces the `composer.json` filename, and the lock file follows that name (`composer.local.json` → `composer.local.lock`) ([CLI env vars](https://getcomposer.org/doc/03-cli.md#composer)). A path repository in that local file, with `options.versions` to satisfy the app’s constraint, plus a gitignored Compose override for the volume and `COMPOSER=…`, meets every constraint. Bind-mounting over `vendor/` and `composer config repositories` (writes `composer.json`) do not.
+## Two eras
 
-## Constraints (from [Flights cutover plan](../issues/06-flights-cutover-plan.md))
+**Until Packagist (now, including issue 15).** Committed `require` `^0.1` plus a committed path repository at `/opt/browsing-bundle` (`symlink: true`, `options.versions` `0.1.0`). Gitignored Compose override bind-mounts the host checkout there. `composer update sabat24/browsing-bundle` makes `vendor/` a symlink. Lock records a path dist — install without that volume fails; accepted until 1.0. No `COMPOSER=` env, no second json/lock, no PHP in `src/`.
 
-1. Committed `composer.json` / `composer.lock` stay Packagist.
-2. Local override is gitignored; developer does not edit committed `composer.json`.
-3. Per-app opt-in. Other apps on the machine keep their Packagist pins.
-4. Edit the bundle locally, see it in that app, no push/tag.
-5. Local tree may be untagged / ahead of `^x.y`.
-6. Composer runs in Docker; committed compose mounts only the app tree.
+**After Packagist (1.0).** Delete the `repositories` entry, `composer update` from Packagist, commit lock. Local bundle edits in one app: gitignored volume **over** `vendor/sabat24/browsing-bundle`. Other apps keep their `^0.y` pins.
 
----
+Per-app (not per-developer-on-the-same-app): typy without the path repository is untouched. Every flights developer needs the Compose override for `composer install` until Packagist.
 
-## Option A — `COMPOSER` env + path repo in a gitignored file (viable)
-
-By setting `COMPOSER` it is possible to set the filename of `composer.json` to something else. Example: `COMPOSER=composer-other.json php composer.phar install`. The generated lock file uses the same name: `composer-other.lock` ([COMPOSER](https://getcomposer.org/doc/03-cli.md#composer)).
-
-A gitignored `composer.local.json` is a **full** `composer.json` (Composer does not merge fragments). Copy the committed file, add a path repository. `composer.local.lock` is also gitignored, so `composer update` under this env never touches the committed lock.
-
-Path repository: local directory, absolute or relative; symlink when possible, else copy. Force symlink with `"symlink": true`. Override inferred version with `options.versions` keyed by package name ([Path](https://getcomposer.org/doc/05-repositories.md#path)). Untagged checkouts otherwise become `dev-master` (or a branch name) and will not satisfy `^1.2`. Set `versions` to a version that matches the app’s committed constraint (typically the Packagist version currently in that app’s lock).
+Path repository: local directory; symlink when possible. Force symlink with `"symlink": true`. Override inferred version with `options.versions` keyed by package name ([Path](https://getcomposer.org/doc/05-repositories.md#path)). Untagged checkouts otherwise become `dev-main` (or a branch name) and will not satisfy `^0.1`.
 
 Composer 2 repositories are canonical by default; a path repo listed first wins over implicit Packagist for that package ([Repository priorities](https://getcomposer.org/doc/articles/repository-priorities.md)).
 
-`composer config` without `--global` writes the local `composer.json` (or `--file`). `--global` writes `$COMPOSER_HOME/config.json` and would apply to **every** project on the machine ([config](https://getcomposer.org/doc/03-cli.md#config)). Both violate the constraints if used as the standing workflow.
-
-**Compose:** default merge is `compose.yaml` + optional `compose.override.yaml`. `docker-compose.yml` remains a supported project filename. Volumes in an override merge by container target path; new targets are added ([Merge Compose files](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)). A gitignored override can set `COMPOSER=composer.local.json` and bind-mount the host checkout to the path URL used in `composer.local.json` (e.g. `/opt/browsing-bundle`). Relative paths in the override resolve against the **base** Compose file, not the override file.
-
-**Drift:** `composer.local.json` is a copy. When committed `composer.json` changes, refresh the local copy. That is the cost of “no official merge.”
-
-**Per-app:** only the app that has these gitignored files is overridden. typy without them still installs from Packagist at its locked version.
+**Compose:** default merge is `compose.yaml` + optional `compose.override.yaml`. `docker-compose.yml` remains a supported project filename. Volumes in an override merge by container target path; new targets are added ([Merge Compose files](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)). Relative paths in the override resolve against the **base** Compose file, not the override file.
 
 ---
 
-## Option B — wikimedia/composer-merge-plugin (not viable as-is)
+## Rejected: `COMPOSER` env + generated `composer.local.json` + PHP hook
 
-Not Composer core. It is a third-party plugin you `require` in the **committed** `composer.json`. That is a standing dependency in every consumer for a local-only workflow, and the merge still participates in the default `composer.lock`. Rejected for this plan.
+Composer has **no merge of a delta file**. The official overlay is the `COMPOSER` environment variable: it replaces the `composer.json` filename, and the lock file follows that name (`composer.local.json` → `composer.local.lock`) ([CLI env vars](https://getcomposer.org/doc/03-cli.md#composer)).
+
+That overlay was implemented in flights as `BrowsingOverlay` (`post-install-cmd` regenerating `composer.local.json`, marker file, recurse guards). It is the wrong layer: app code for a Composer/dev-workflow problem, a second lock, and a hook that can run `composer update`. Issue 16 deleted it.
+
+`composer.local.json` is a **full** copy (Composer does not merge fragments). Drift when committed `composer.json` changes is the cost of “no official merge.” Not worth a PHP class.
+
+Setting `COMPOSER` on the container makes `composer require` write the gitignored file instead of committed json. A standing path in committed `composer.json` until Packagist avoids that split.
 
 ---
 
-## Option C — bind-mount over `vendor/sabat24/browsing-bundle` (not viable)
+## Rejected: other mechanisms (until Packagist)
 
-No path repository; committed lock untouched. Live edits work if PSR-4 paths match. Failures: `composer install` inside the container writes into the mounted bundle tree; new bundle dependencies are absent from `vendor`; `vendor/composer/installed.php` still describes the Packagist dist. Not an official Composer consumption mode.
+**wikimedia/composer-merge-plugin.** Third-party plugin in committed `require`. Standing dependency in every consumer for a local-only workflow; merge still participates in the default lock.
 
----
+**`composer config --global` path repo.** Writes `$COMPOSER_HOME/config.json` and applies to **every** project on the machine ([config](https://getcomposer.org/doc/03-cli.md#config)). Violates per-app pins.
 
-## Option D — global path repo in `$COMPOSER_HOME/config.json` (not viable)
+**Vendor bind-mount as the *install* mechanism.** Composer never registers the package (`installed.json` / autoload). Fine **after** Packagist has already installed the package (second era). Not enough before the package is in `require`.
 
-`composer config --global repositories.browsing path …` would make **every** app on the machine see the same checkout ([config --global](https://getcomposer.org/doc/03-cli.md#config)). Violates per-app version pins.
+**Daily add/remove of a VCS or path repo.** Accidental commit of `composer.json`. The standing path is added once at cutover and deleted once on Packagist day.
 
 ---
 
 ## Version aliases
 
-Inline alias (`dev-main as 1.2.3`) lives in **require**, so it would have to appear in `composer.local.json`’s require, not in committed require ([versions / aliases](https://getcomposer.org/doc/articles/versions.md#aliases)). Prefer path `options.versions` so the local require line can stay identical to committed require.
+Inline alias (`dev-main as 1.2.3`) lives in **require** ([versions / aliases](https://getcomposer.org/doc/articles/versions.md#aliases)). Path `options.versions` keeps the require line `^0.1` through both eras.
 
 ---
 
 ## Comparison
 
-| Mechanism | Committed json/lock intact | Gitignored overlay | Per-app | Live local edits | Version satisfy | Docker-visible |
-|---|---|---|---|---|---|---|
-| A `COMPOSER` + path + compose override | yes (`*.local.lock`) | yes | yes | yes (symlink) | `options.versions` | yes (volume) |
-| B merge plugin | no (plugin + lock) | partial | yes | yes | possible | yes |
-| C vendor bind-mount | lock yes; install clobbers bundle | compose only | yes | yes | Composer unaware | yes |
-| D global config.json | json yes; all apps overridden | no | **no** | yes | possible | extra |
-
-**Lockfile hazard:** any overlay that still uses the default `composer.lock` name can be committed by accident. Option A uses a different lock filename; Q9 still applies if someone copies that lock over.
+| Mechanism | Until Packagist | After Packagist | Per-app | Live local edits |
+|---|---|---|---|---|
+| Standing path + Compose volume | **decision** | delete path, update from Packagist | yes (path in that app’s json) | symlink |
+| Vendor bind-mount over `vendor/…` | autoload missing | **decision** for edits | yes (that app’s override) | mount |
+| `COMPOSER=` + `composer.local.json` + PHP hook | rejected | rejected | yes | symlink |
+| Merge plugin | rejected | rejected | yes | yes |
+| Global `COMPOSER_HOME` path | rejected | rejected | **no** | yes |

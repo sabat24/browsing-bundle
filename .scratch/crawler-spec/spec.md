@@ -12,7 +12,7 @@ Site-specific parsers (Wizzair timetable JSON, Flashscore HTML, Luxmed portal DT
 
 Publish **Browsing** as `sabat24/browsing-bundle` (MIT, Packagist.org). One bounded context. The consumer injects `SessionFactory`, opens a Session by key, and acts through the browse façade or reads through the scrape façade. v1 ships three transports (HttpClient, HttpBrowser, Chrome as a Composer extra), cookie persistence with a pluggable provider, GET/POST on HTTP, ephemeral cookieless Chrome with network-body capture, and configurable Bot prevention.
 
-Flights then requires the Packagist tag, deletes its in-tree Crawler and Airline Chrome session, and rewrites callers onto `SessionFactory` / `captureNetwork`. Other apps stay on their in-tree stacks until later cutovers; v1 Session/Chrome/request types must not block those later capabilities.
+Flights then requires `^0.1` from a committed path repository (Packagist at 1.0), deletes its in-tree Crawler and Airline Chrome session, and rewrites callers onto `SessionFactory` / `captureNetwork`. Other apps stay on their in-tree stacks until later cutovers; v1 Session/Chrome/request types must not block those later capabilities.
 
 ## User Stories
 
@@ -89,12 +89,12 @@ Flights then requires the Packagist tag, deletes its in-tree Crawler and Airline
 71. As a flights maintainer, I want Messenger delay / daily budget / shuffle / retry to stay in `ScrapeConfiguration`, so that work-item pacing is not confused with Bot prevention.
 72. As a flights maintainer, I want random UA, Chrome close-cooldown, and bundle request delay to become Browsing Bot prevention / Chrome config, so that those humanizing steps are not duplicated in the scraper.
 73. As a flights maintainer, I want Messenger `DelayStamp` left alone, so that queue spacing is not treated as Bot prevention.
-74. As a local developer, I want a committed `post-install-cmd` / `post-update-cmd` that no-ops unless a gitignored overlay marker is present, so that other machines and CI keep Packagist installs.
-75. As a local developer, I want that hook to regenerate gitignored `composer.local.json` from current `composer.json` (path repo, `symlink: true`, `options.versions` satisfying this app’s constraint) and then `COMPOSER=composer.local.json composer update sabat24/browsing-bundle`, so that I edit the bundle checkout and see it in flights without tagging.
-76. As a local developer, I want `composer require` / `update` of committed json/lock to run **without** `COMPOSER` set on the container, so that Composer never writes the gitignored file in place of committed json.
-77. As a local developer, I want gitignored `docker-compose.override.yml` to bind-mount the host checkout to the path URL, so that committed compose still mounts only the app.
-78. As a local developer, I want `composer.local.lock` gitignored, so that a local overlay lock cannot be committed by accident.
-79. As a local developer, I want this overlay to be per-app opt-in, so that typy on the same machine keeps its Packagist pin.
+74. As a consuming-app developer, I want a committed path repository at `/opt/browsing-bundle` with `symlink: true` and `options.versions` `0.1.0`, so that Composer resolves `sabat24/browsing-bundle` from the local checkout until Packagist exists.
+75. As a local developer, I want gitignored `docker-compose.override.yml` to bind-mount the host checkout at `/opt/browsing-bundle`, so that committed compose still mounts only the app and Composer can resolve that path.
+76. As a local developer, I want `composer require` / `update` to write committed `composer.json` / `composer.lock` only, so that there is no second Composer filename and no PHP hook.
+77. As a local developer, I want `composer update sabat24/browsing-bundle` (with the volume present) to symlink `vendor/` at the checkout, so that edits in the bundle repo appear in the app without tagging.
+78. As a consuming-app developer after Packagist, I want to delete the path repository, update from Packagist, and optionally bind-mount over `vendor/sabat24/browsing-bundle` when I edit the bundle, so that committed json/lock stay Packagist and local edits do not rewrite the lock.
+79. As a local developer, I want this path consumption to be per-app, so that an app without the path repository is unaffected.
 80. As a bundle maintainer, I want the first Packagist tag to be `0.1.0` with no BC promise and no deprecations on 0.x, so that the façade can still move while flights is the only consumer.
 81. As a bundle maintainer, I want `0.1.z` for bugfix or small enhancement and `0.2.0`, `0.3.0`, … for a significant feature or any break, so that 0.x numbering is predictable.
 82. As a consuming-app developer, I want each app to require `^0.y` and bump when it wants the new 0.y, not `>=0.1 <1.0`, so that a 0.x break does not silently land.
@@ -125,7 +125,7 @@ Flights then requires the Packagist tag, deletes its in-tree Crawler and Airline
 - Product name **Browsing**. Composer **`sabat24/browsing-bundle`**, `type: symfony-bundle`, MIT, Packagist.org. PHP namespace **`sabat24\Browsing\`**. Bundle class `BrowsingBundle` in that namespace. Vendor `sabat24` already exists on Packagist. (ADR 0002.)
 - Hosting is public Packagist.org. Satis, Bitbucket VCS-in-each-app, Private Packagist, and GitHub Packages (no Composer registry) are rejected for these apps.
 - PHP ≥ 8.4, Symfony 8.1. DDD layers follow cook-it. Bundle packaging follows live-grid: `*Bundle`, DI Extension, `Resources/config`.
-- Published entry is `SessionFactory`. `open` returns a Session handle. Omitted transport and cookies use bundle defaults (filesystem CookieProvider). Every Session has a key.
+- Published entry is `SessionFactoryInterface` (implemented by `SessionFactory`). `open` returns a Session handle. Omitted transport and cookies use bundle defaults (filesystem CookieProvider). Every Session has a key. Consumers inject the interface so tests can stub `open` without stripping `final`.
 - Session handle: `key()`, `browse()`, `scrape()`, `clear(?string $domain = null)`. Omit domain to clear the whole Session.
 - Transport enum: HttpClient, HttpBrowser, Chrome. Consumer sets the Session default; a request may override. The bundle does not guess from the URL.
 - Base URL is optional on `open`. Relative URLs resolve against it; absolute URLs are unchanged; relative without a base throws.
@@ -140,8 +140,8 @@ Flights then requires the Packagist tag, deletes its in-tree Crawler and Airline
 - Chrome extra: Composer `suggest` of `chrome-php/chrome`, not a hard `require` and not a second package. Apps that need it `composer require` it. `CHROME_PATH` stays an app env. README documents the extra; Composer prints the suggest after install. Package `require-dev` includes `chrome-php/chrome` for tests.
 - No Flex recipe in v1. Flex registers the bundle from `type: symfony-bundle` + PSR-4 (`src/BrowsingBundle.php`). Defaults live on the Extension (cookie dir, Bot prevention 0, HTTP timeouts, `CHROME_PATH`). Apps need no YAML unless they override. Flights still writes bundle + YAML by hand.
 - Semver: first Packagist tag **0.1.0**. No BC promise and no deprecations on 0.x. `0.1.z` bugfix or small enhancement; `0.2.0`+ significant feature or a change including a break. Apps require `^0.y`, not `>=0.1 <1.0`. Stamp **1.0.0** when all five consumer apps have no in-tree browsing left; capabilities specified for later need not exist yet. 1.x is Symfony-like BC. Which types/config keys freeze at 1.0 is a later catalog.
-- Flights cutover is one change after the first Packagist tag, constraint `^0.1`. No `repositories` path in committed `composer.json`. Delete in-tree Crawler/Chrome with no wrapper. Callers rewrite onto `SessionFactory` / `captureNetwork`. Site parsers and Search/Messenger/alerts stay in flights. This spec describes that cutover; other apps’ playbooks are later efforts. The flights overlay hook is the pattern those later playbooks copy.
-- Local overlay (flights, opt-in): committed `post-install-cmd` / `post-update-cmd` no-op unless a gitignored overlay marker is present (Compose volume + path/versions). Do **not** set `COMPOSER` on the container for committed `composer require` / `update`. When the marker exists, the hook regenerates `composer.local.json` from current `composer.json` (path repo, `symlink: true`, `options.versions` usually the locked Packagist version), then `COMPOSER=composer.local.json composer update sabat24/browsing-bundle`. `composer.local.lock` is gitignored. Gitignored `docker-compose.override.yml` bind-mounts the host checkout. Refresh of the local json is the hook, not a hand copy. Not a global symlink.
+- Flights cutover is one change before Packagist: constraint `^0.1` with a committed path repository at `/opt/browsing-bundle` (`symlink: true`, `options.versions` `0.1.0`). Gitignored Compose override bind-mounts the host checkout there. Lock records a path dist until 1.0. Delete in-tree Crawler/Chrome with no wrapper. Callers rewrite onto `SessionFactory` / `captureNetwork`. Site parsers and Search/Messenger/alerts stay in flights. This spec describes that cutover; other apps’ playbooks are later efforts. Later apps copy the path repository plus Compose volume, not a Composer hook.
+- Packagist require (stories 63–64) is 1.0: then delete the path repository, `composer update` from Packagist, commit lock. After that, local bundle edits in one app are an optional gitignored volume over `vendor/sabat24/browsing-bundle`. No PHP overlay, no `COMPOSER=` filename, no second lock.
 - CI: GitHub Actions on the public repo. PHPUnit, PHPStan level max, PHPCS PSR-12. Rector local only. Matrix: PHP 8.4 and 8.5 × Symfony 8.1; `prefer-lowest` on 8.4. Chrome tests `@group chrome`, `markTestSkipped` when library or binary missing, never a live site; one GHA job launches Chromium against a local fixture; a second job removes `chrome-php/chrome` and runs the non-Chrome suite.
 - Out of this product (do not implement): site parsers and site drivers; Messenger / scrape planning / daily budget / shuffle / retry backoff; User as a bundle concept; origin permission grants.
 - Specified for later (do not implement in v1; do not block with frozen types): named/long-lived Chrome lifecycles, Chrome cookie sync, Chrome POST, identity port, explicit `saveSession`, `clearAllCookies`, CSS/XPath, wait-for-selector, click/type/keyboard, public wait-for-navigation, clipboard, Bot-prevention override port, action-scoped pauses.
@@ -220,12 +220,12 @@ Do **not** copy flights `CrawlerClientTest` as a pattern: that suite constructs 
 
 ### Coverage
 
-Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remain issue 12; cutover/publish rows stay open until issues 12–15.
+Indexed after issues 09–16. Flights cutover rows 65–73 covered by issue 15 (Packagist rows 63–64 remain 1.0).
 
 | Story | Status | Seam | Test |
 |-------|--------|------|------|
-| 1 | documented-only | SessionFactory | none |
-| 2 | documented-only | SessionFactory | none |
+| 1 | by-design | packaging | README standing path; Packagist deferred to 1.0 |
+| 2 | covered | packaging | ComposerMetadataTest::testPackageMetadata |
 | 3 | documented-only | SessionFactory | none |
 | 4 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear |
 | 5 | covered | SessionFactory | SessionKeyTest::testEmptyKeyIsRejected |
@@ -278,40 +278,40 @@ Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remai
 | 52 | covered | SessionFactory | SessionFactoryBotPreventionTest::testHttpDefaultHeadersFromExtension; timeout; max_redirects |
 | 53 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeGetPerformsPostNavigationScroll (stealth flags not asserted) |
 | 54 | covered | SessionFactory | SessionFactoryBotPreventionTest::testChromeDefaultUserAgentMatchesHttpBundleDefault; README + CHROME_PATH |
-| 55 | covered | SessionFactory | composer.json suggest + CI http-only-suite job |
+| 55 | covered | packaging | ComposerMetadataTest::testPackageMetadata; CI http-only-suite job |
 | 56 | covered | SessionFactory | CI http-only-suite job (`composer remove` + `--exclude-group chrome`) |
-| 57 | implementation-gap | SessionFactory | none |
+| 57 | covered | packaging | README Chrome suggest + ComposerMetadataTest |
 | 58 | covered | SessionFactory | SessionFactoryBotPreventionTest::testBootsWithExtensionDefaultsAndNoForcedDelay + ExtensionDefaultsKernel |
 | 59 | covered | SessionFactory | SessionFactoryBotPreventionTest::testHttpHeadersOverrideViaYaml; testConfiguredDelaySlowsHttpGet |
 | 60 | implementation-gap | SessionFactory | none |
 | 61 | implementation-gap | SessionFactory | none |
 | 62 | implementation-gap | SessionFactory | none |
-| 63 | implementation-gap | SessionFactory | none |
-| 64 | implementation-gap | SessionFactory | none |
-| 65 | implementation-gap | SessionFactory | none |
-| 66 | implementation-gap | SessionFactory | none |
-| 67 | implementation-gap | SessionFactory | none |
-| 68 | implementation-gap | SessionFactory | none |
-| 69 | implementation-gap | SessionFactory | none |
-| 70 | implementation-gap | SessionFactory | none |
-| 71 | implementation-gap | SessionFactory | none |
-| 72 | implementation-gap | SessionFactory | none |
-| 73 | implementation-gap | SessionFactory | none |
-| 74 | implementation-gap | SessionFactory | none |
-| 75 | implementation-gap | SessionFactory | none |
-| 76 | implementation-gap | SessionFactory | none |
-| 77 | implementation-gap | SessionFactory | none |
-| 78 | implementation-gap | SessionFactory | none |
-| 79 | implementation-gap | SessionFactory | none |
-| 80 | implementation-gap | SessionFactory | none |
-| 81 | implementation-gap | SessionFactory | none |
-| 82 | implementation-gap | SessionFactory | none |
+| 63 | by-design | packaging | Packagist require deferred to 1.0; standing path until then |
+| 64 | by-design | packaging | Packagist pin deferred to 1.0 |
+| 65 | covered | SessionFactory | flights: deleted `src/Crawler`, `tests/Crawler`, `flights_crawler.yaml` |
+| 66 | covered | SessionFactory | flights: no `captureJsonResponse` adapter |
+| 67 | covered | SessionFactory | flights: `config/bundles.php` + `config/packages/browsing.yaml` |
+| 68 | covered | SessionFactory | flights: `WizzairTimetableScraper`, `SyncAirlineNetworkHandler`, `ProbeTimetableLimitsConsoleCommand` |
+| 69 | covered | SessionFactory | flights: needles `timetableV2`, `asset/map` in callers |
+| 70 | covered | SessionFactory | flights: parsers, Search, Messenger unchanged |
+| 71 | covered | SessionFactory | flights: `ScrapeConfiguration` delay/budget/shuffle/retry only |
+| 72 | covered | SessionFactory | flights: `browsing.yaml` cooldown + Chrome timeout; delay 0 |
+| 73 | covered | SessionFactory | flights: `WizzairTimetableScraperTest`, `SyncAirlineNetworkHandlerTest` |
+| 74 | documented-only | packaging | README + issue 15 adds require and path together |
+| 75 | documented-only | packaging | flights docker-compose.override.yml.dist + AGENTS.md |
+| 76 | documented-only | packaging | flights AGENTS.md (committed json/lock only) |
+| 77 | documented-only | packaging | flights AGENTS.md composer update symlink |
+| 78 | documented-only | packaging | README post-Packagist vendor bind-mount |
+| 79 | documented-only | packaging | README per-app path repository |
+| 80 | documented-only | packaging | README Versioning |
+| 81 | documented-only | packaging | README Versioning |
+| 82 | documented-only | packaging | README Versioning |
 | 83 | implementation-gap | SessionFactory | none |
 | 84 | implementation-gap | SessionFactory | none |
 | 85 | implementation-gap | SessionFactory | none |
-| 86 | implementation-gap | SessionFactory | none |
-| 87 | implementation-gap | SessionFactory | none |
-| 88 | implementation-gap | SessionFactory | none |
+| 86 | covered | packaging | .github/workflows/ci.yml qa + chrome-suite jobs |
+| 87 | covered | packaging | .github/workflows/ci.yml prefer-lowest on PHP 8.4 |
+| 88 | covered | packaging | Rector local only (Makefile; not in ci.yml) |
 | 89 | covered | SessionFactory | SessionFactoryChromeTest + ChromeTestRequirements |
 | 90 | covered | SessionFactory | SessionFactoryChromeTest (local xhr fixture) |
 | 91 | covered | SessionFactory | .github/workflows/ci.yml chrome-suite job |
@@ -322,9 +322,9 @@ Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remai
 | 96 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPortalShapedSequence |
 | 97 | covered | SessionFactory | SessionFactoryChromeTest::testPerRequestChromeOverrideDoesNotStick |
 | 98 | covered | SessionFactory | EphemeralChromeExecutor (no public lifecycle enum; named/long-lived later) |
-| 99 | implementation-gap | SessionFactory | none |
-| 100 | implementation-gap | SessionFactory | none |
-| 101 | implementation-gap | SessionFactory | none |
+| 99 | documented-only | packaging | README product name Browsing |
+| 100 | by-design | packaging | Public GitHub deferred to 1.0 |
+| 101 | covered | packaging | ComposerMetadataTest + README no Flex recipe |
 | 102 | covered | SessionFactory | SessionFactoryHttpCompletenessTest |
 
 ## Out of Scope
@@ -332,7 +332,7 @@ Indexed after issues 09–11 (Chrome capture). Bot prevention rows 47–54 remai
 - Implementing CSS/XPath, wait-for-selector, click, type, keyboard, clipboard, named persistent Chrome, long-lived/headful Chrome, Chrome cookie sync, Chrome POST, identity port, `saveSession`, `clearAllCookies`, or a Bot-prevention strategy port.
 - Site parsers and site drivers (Wizzair timetable mapping, Ceneo remaining-offers regex, Luxmed portal JSON, Google Translate job pipeline, Flashscore HTML/feeds).
 - Messenger, scrape planning, alert orchestration, daily budget, shuffle, retry backoff.
-- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts; they copy the flights overlay hook).
+- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts; they copy the flights path repository plus Compose volume).
 - Extracting cook-it DDD or live-grid as packages.
 - A Flex recipe (`symfony/recipes`, `recipes-contrib`, or a private endpoint).
 - Cataloguing which PHP types and bundle config keys freeze at 1.0.

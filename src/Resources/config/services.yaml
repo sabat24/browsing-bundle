@@ -20,3 +20,7 @@ services:
 
     sabat24\Browsing\SessionFactory:
         public: true
+
+    sabat24\Browsing\SessionFactoryInterface:
+        alias: sabat24\Browsing\SessionFactory
+        public: true
