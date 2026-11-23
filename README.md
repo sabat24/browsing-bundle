@@ -2,4 +2,4 @@
 
 Symfony bundle for site browsing (sessions, cookies, transports, generic reads). Site parsers stay in consuming apps. MIT, Packagist. Namespace `sabat24\Browsing\`.
 
-The spec is being charted: [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md). PHP is not scaffolded until that map is clear.
+Spec: [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md). Wayfinder map that locked it: [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md).

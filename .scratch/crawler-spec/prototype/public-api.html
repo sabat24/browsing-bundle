@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browsing public API — prototype</title>
+  <style>
+    :root {
+      --ink: #1c2430;
+      --muted: #5b6777;
+      --line: #d8dee8;
+      --paper: #f6f4ef;
+      --card: #fff;
+      --accent: #0f6e6e;
+      --accent-ink: #0a4a4a;
+      --warn: #9a3412;
+      --warn-bg: #fff4ed;
+      --ok: #166534;
+      --ok-bg: #ecfdf3;
+      --later: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    code, .mono, button, input, select, textarea {
+      font-family: "IBM Plex Mono", "ui-monospace", Menlo, Consolas, monospace;
+    }
+    header {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 1rem;
+    }
+    header h1 { font-size: 1.65rem; font-weight: 600; margin: 0 0 .4rem; }
+    header p { margin: 0; color: var(--muted); max-width: 42em; }
+    header p.q { color: var(--accent-ink); margin-top: .75rem; font-size: 1.05rem; }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem 1.25rem;
+    }
+    section.card h2 {
+      margin: 0 0 .75rem;
+      font-size: .78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    .state { grid-column: 1 / -1; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem 1.25rem; }
+    .field dt { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; }
+    .field dd { margin: .15rem 0 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .92rem; word-break: break-word; }
+    .field dd.empty { color: var(--muted); font-style: italic; font-family: Georgia, serif; }
+    .changed { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .flash { background: #e8f4f4; }
+    .log {
+      margin-top: 1rem;
+      background: #1c2430;
+      color: #e8eee8;
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      font-size: .82rem;
+      min-height: 4.5rem;
+      max-height: 12rem;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+    .log .err { color: #fdba74; }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; align-items: center; }
+    label.inline { font-size: .85rem; color: var(--muted); display: flex; gap: .35rem; align-items: center; }
+    input[type=text], select {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: .35rem .5rem;
+      font-size: .85rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      border-radius: 6px;
+      padding: .4rem .7rem;
+      font-size: .8rem;
+      cursor: pointer;
+    }
+    button.ghost { background: #fff; color: var(--accent-ink); }
+    button.danger { background: #fff; color: var(--warn); border-color: #fdba74; }
+    button.later, button:disabled {
+      background: #f3f4f6;
+      color: var(--later);
+      border-color: var(--line);
+      cursor: not-allowed;
+    }
+    .hint { font-size: .85rem; color: var(--muted); margin: 0 0 .75rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .75rem; }
+    .tabs button { background: #fff; color: var(--ink); border-color: var(--line); }
+    .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .scenario p { margin: 0 0 .75rem; color: var(--muted); }
+    .step {
+      display: flex;
+      gap: .75rem;
+      align-items: flex-start;
+      padding: .55rem 0;
+      border-top: 1px solid var(--line);
+    }
+    .step:first-of-type { border-top: 0; }
+    .step.done { opacity: .55; }
+    .step .n {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: .75rem;
+      color: var(--muted);
+      min-width: 1.4rem;
+      padding-top: .45rem;
+    }
+    .banner {
+      padding: .5rem .7rem;
+      border-radius: 6px;
+      font-size: .88rem;
+      margin-bottom: .75rem;
+    }
+    .banner.ok { background: var(--ok-bg); color: var(--ok); }
+    .banner.warn { background: var(--warn-bg); color: var(--warn); }
+    footer.note {
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Browsing public API</h1>
+    <p>Throwaway prototype of the v1 PHP surface. One Session aggregate; browse acts; scrape reads. Not a second bounded context, not a twenty-method client.</p>
+    <p class="q">Question: does opening a Session, then calling browse and scrape like this, feel right — including transport choice and cookie-provider injection?</p>
+  </header>
+  <main>
+    <section class="card state">
+      <h2>Current Session</h2>
+      <p class="hint" id="just-changed"></p>
+      <dl class="fields" id="state-fields"></dl>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>Free play</h2>
+      <p class="hint">Always available. Poke the model in any order. Later methods are present but dead, so the v1 edge is visible.</p>
+      <div class="row">
+        <label class="inline">key <input type="text" id="key" value="default" size="18"></label>
+        <label class="inline">transport
+          <select id="open-transport">
+            <option value="http_browser">HttpBrowser</option>
+            <option value="http_client">HttpClient</option>
+            <option value="chrome">Chrome</option>
+          </select>
+        </label>
+        <label class="inline">cookies
+          <select id="open-cookies">
+            <option value="filesystem">filesystem (default)</option>
+            <option value="portal">portal tokens (app port)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="inline">session headers <input type="text" id="open-headers" value="" size="28" placeholder="Accept: application/json"></label>
+        <button id="btn-open">open Session</button>
+      </div>
+      <div class="row">
+        <label class="inline">url <input type="text" id="url" value="https://www.flashscore.com/match/abc" size="36"></label>
+      </div>
+      <div class="row">
+        <label class="inline">headers <input type="text" id="req-headers" value="" size="22" placeholder="Authorization: Bearer …"></label>
+        <label class="inline">body <input type="text" id="req-body" value="" size="16"></label>
+        <label class="inline">override
+          <select id="override-transport">
+            <option value="">(session default)</option>
+            <option value="http_browser">HttpBrowser</option>
+            <option value="http_client">HttpClient</option>
+            <option value="chrome">Chrome</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="ghost" id="btn-get">browse()->get</button>
+        <button class="ghost" id="btn-post">browse()->post</button>
+        <button class="ghost" id="btn-capture">scrape()->captureNetworkBody</button>
+        <label class="inline">pattern <input type="text" id="pattern" value="timetableV2" size="12"></label>
+      </div>
+      <div class="row">
+        <button class="danger" id="btn-clear">session->clear</button>
+        <button class="danger" id="btn-clear-domain">clear domain</button>
+        <button class="later" disabled title="Specified for later">scrape()->css (later)</button>
+        <button class="later" disabled title="Specified for later">browse()->click (later)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Walkthroughs</h2>
+      <div class="tabs" id="tabs"></div>
+      <div id="scenario"></div>
+    </section>
+
+    <p class="footer note">
+      Signatures live in <code>.scratch/crawler-spec/prototype/Browsing.php</code>.
+      This page is the clickable model of that file. Capture on scrape navigates (Chrome GET + wait + matching body) so flights’ <code>captureJsonResponse</code> stays one call. Page HTML is <code>browse()->get()->content</code>, not a scrape method.
+    </p>
+  </main>
+
+<script>
+/* ===== liftable module: the API under test ===== */
+const Transport = Object.freeze({
+  HttpClient: 'http_client',
+  HttpBrowser: 'http_browser',
+  Chrome: 'chrome',
+});
+
+const SITES = {
+  'flashscore.com': { status: 200, content: '<html>Flashscore match</html>', cookies: ['dtc=1'] },
+  'portalpacjenta.luxmed.pl': { status: 200, content: '{"access_token":"tok_42"}', cookies: ['portal=1'] },
+  'wizzair.com': { status: 200, content: '<html>Wizzair search</html>', cookies: [], network: { timetableV2: '{"flights":[{"fare":49}]}', 'asset/map': '{"cities":[]}' } },
+  'example.com': { status: 200, content: '<html>ok</html>', cookies: ['sid=abc'] },
+};
+
+function hostOf(url) {
+  try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; }
+}
+
+function parseHeaders(raw) {
+  const out = {};
+  String(raw || '').split(';').forEach((part) => {
+    const i = part.indexOf(':');
+    if (i === -1) return;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
+    if (k) out[k] = v;
+  });
+  return out;
+}
+
+function createApi() {
+  let session = null;
+  let lastAction = 'none';
+
+  function ensure() {
+    if (!session) throw new Error('No Session is open. Call SessionFactory::open first.');
+    return session;
+  }
+
+  function site(url) {
+    const host = hostOf(url);
+    return SITES[host] || SITES['example.com'];
+  }
+
+  function persistCookies(url, names) {
+    const domain = hostOf(url);
+    names.forEach((c) => {
+      const [name, value] = c.split('=');
+      session.cookies[domain] = session.cookies[domain] || {};
+      session.cookies[domain][name] = value;
+    });
+  }
+
+  function mergedHeaders(extra) {
+    return { ...session.headers, ...extra };
+  }
+
+  function resolveTransport(override) {
+    return override || session.transport;
+  }
+
+  function makeResponse(url, transport, extraHeaders, { capturePattern } = {}) {
+    if (transport === Transport.Chrome && extraHeaders && extraHeaders.__method === 'POST') {
+      throw new Error('POST is not implemented on Chrome in v1.');
+    }
+    const info = site(url);
+    const response = {
+      status: info.status,
+      url,
+      content: info.content,
+      cookies: info.cookies.slice(),
+      transport,
+      headersSent: mergedHeaders(extraHeaders && extraHeaders.__strip ? {} : extraHeaders),
+    };
+    if (capturePattern) {
+      const bodies = info.network || {};
+      const match = Object.keys(bodies).find((k) => k.includes(capturePattern) || capturePattern.includes(k));
+      if (!match) throw new Error('No network body matched pattern "' + capturePattern + '".');
+      response.content = bodies[match];
+      response.url = url.replace(/\/?$/, '/') + match;
+      response.captured = true;
+    }
+    session.lastResponse = response;
+    session.chrome = transport === Transport.Chrome ? 'closed (ephemeral; closed after request)' : 'not used';
+    if (transport !== Transport.Chrome && session.cookiesProvider !== 'none') {
+      persistCookies(url, info.cookies);
+    }
+    session.delayMs = 0;
+    return response;
+  }
+
+  const browse = {
+    get(url, { query, headers, transport, userAgent } = {}) {
+      const s = ensure();
+      const t = resolveTransport(transport);
+      lastAction = 'browse()->get';
+      const extra = { ...(headers || {}) };
+      if (userAgent) extra['User-Agent'] = userAgent;
+      const full = query && Object.keys(query).length
+        ? url + (url.includes('?') ? '&' : '?') + new URLSearchParams(query).toString()
+        : url;
+      return makeResponse(full, t, extra);
+    },
+    post(url, { body, headers, transport } = {}) {
+      ensure();
+      const t = resolveTransport(transport);
+      lastAction = 'browse()->post';
+      return makeResponse(url, t, { ...(headers || {}), __method: 'POST', __body: body });
+    },
+  };
+
+  const scrape = {
+    captureNetworkBody(url, urlPattern, { userAgent } = {}) {
+      ensure();
+      lastAction = 'scrape()->captureNetworkBody';
+      const extra = { __capture: urlPattern };
+      if (userAgent) extra['User-Agent'] = userAgent;
+      return makeResponse(url, Transport.Chrome, extra, { capturePattern: urlPattern });
+    },
+  };
+
+  return {
+    Transport,
+    open(key, { transport, cookies, headers } = {}) {
+      if (!key) throw new Error('SessionKey must be non-empty.');
+      session = {
+        key,
+        transport: transport || Transport.HttpBrowser,
+        cookiesProvider: cookies || 'filesystem',
+        headers: headers || {},
+        cookies: {},
+        lastResponse: null,
+        chrome: transport === Transport.Chrome ? 'idle (ephemeral on next Chrome call)' : 'not used',
+        delayMs: 0,
+      };
+      lastAction = 'SessionFactory::open';
+      if (cookies === 'portal' && Object.keys(session.cookies).length === 0) {
+        session.cookies['portalpacjenta.luxmed.pl'] = { portal: 'from-token-store' };
+      }
+    },
+    clear(domain) {
+      const s = ensure();
+      lastAction = domain ? 'session->clear(domain)' : 'session->clear';
+      if (!domain) s.cookies = {};
+      else delete s.cookies[domain];
+      s.lastResponse = null;
+    },
+    snapshot() {
+      return { session: session ? { ...session, lastResponse: session.lastResponse ? { ...session.lastResponse } : null, cookies: JSON.parse(JSON.stringify(session.cookies)), headers: { ...session.headers } } : null, lastAction };
+    },
+    reset() {
+      session = null;
+      lastAction = 'none';
+    },
+    browse,
+    scrape,
+  };
+}
+
+/* ===== page shell ===== */
+const api = createApi();
+const logEl = document.getElementById('log');
+const changedEl = document.getElementById('just-changed');
+let lastSnap = null;
+let logLines = [];
+
+function fmtCookies(cookies) {
+  const keys = Object.keys(cookies || {});
+  if (!keys.length) return '';
+  return keys.map((d) => d + ': ' + Object.entries(cookies[d]).map(([k, v]) => k + '=' + v).join(', ')).join(' · ');
+}
+
+function render() {
+  const { session, lastAction } = api.snapshot();
+  const fields = [
+    ['open', session ? 'yes' : 'no'],
+    ['key', session && session.key],
+    ['default transport', session && session.transport],
+    ['cookie provider', session && session.cookiesProvider],
+    ['session headers', session && Object.keys(session.headers).length ? JSON.stringify(session.headers) : ''],
+    ['stored cookies', session && fmtCookies(session.cookies)],
+    ['chrome lifecycle', session && session.chrome],
+    ['last status', session && session.lastResponse && String(session.lastResponse.status)],
+    ['last url', session && session.lastResponse && session.lastResponse.url],
+    ['last content', session && session.lastResponse && session.lastResponse.content],
+    ['last via', session && session.lastResponse && session.lastResponse.transport],
+    ['captured network body', session && session.lastResponse && session.lastResponse.captured ? 'yes (content is the XHR, not the page)' : 'no'],
+  ];
+  const root = document.getElementById('state-fields');
+  root.innerHTML = '';
+  const prev = lastSnap && lastSnap.session;
+  fields.forEach(([label, value]) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    if (!value) { dd.className = 'empty'; dd.textContent = '—'; }
+    else dd.textContent = value;
+    const old = prev && fieldsMap(prev)[label];
+    if (lastSnap && String(old || '') !== String(value || '')) wrap.classList.add('changed', 'flash');
+    wrap.append(dt, dd);
+    root.append(wrap);
+  });
+  changedEl.textContent = lastAction === 'none' ? 'No calls yet.' : 'Last call: ' + lastAction;
+  lastSnap = api.snapshot();
+}
+
+function fieldsMap(session) {
+  return {
+    open: 'yes',
+    key: session.key,
+    'default transport': session.transport,
+    'cookie provider': session.cookiesProvider,
+    'session headers': Object.keys(session.headers).length ? JSON.stringify(session.headers) : '',
+    'stored cookies': fmtCookies(session.cookies),
+    'chrome lifecycle': session.chrome,
+    'last status': session.lastResponse && String(session.lastResponse.status),
+    'last url': session.lastResponse && session.lastResponse.url,
+    'last content': session.lastResponse && session.lastResponse.content,
+    'last via': session.lastResponse && session.lastResponse.transport,
+    'captured network body': session.lastResponse && session.lastResponse.captured ? 'yes (content is the XHR, not the page)' : 'no',
+  };
+}
+
+function say(line, err) {
+  logLines.unshift((err ? 'error  ' : 'ok     ') + line);
+  logEl.innerHTML = logLines.slice(0, 12).map((l) => {
+    const cls = l.startsWith('error') ? 'err' : '';
+    return '<div class="' + cls + '">' + l.replace(/</g, '&lt;') + '</div>';
+  }).join('');
+}
+
+function call(php, fn) {
+  try {
+    const result = fn();
+    say(php);
+    render();
+    return result;
+  } catch (e) {
+    say(php + '  → ' + e.message, true);
+    render();
+    return null;
+  }
+}
+
+function override() {
+  const v = document.getElementById('override-transport').value;
+  return v || null;
+}
+
+document.getElementById('btn-open').onclick = () => {
+  const key = document.getElementById('key').value.trim();
+  const transport = document.getElementById('open-transport').value;
+  const cookies = document.getElementById('open-cookies').value;
+  const headers = parseHeaders(document.getElementById('open-headers').value);
+  call(
+    `$sessions->open(SessionKey::fromString('${key}'), transport: ${transport}, cookies: ${cookies})`,
+    () => api.open(key, { transport, cookies, headers }),
+  );
+};
+document.getElementById('btn-get').onclick = () => {
+  const url = document.getElementById('url').value;
+  const headers = parseHeaders(document.getElementById('req-headers').value);
+  const transport = override();
+  call(
+    `$session->browse()->get('${url}'${transport ? ', transport: Transport::' + transport : ''})`,
+    () => api.browse.get(url, { headers, transport }),
+  );
+};
+document.getElementById('btn-post').onclick = () => {
+  const url = document.getElementById('url').value;
+  const headers = parseHeaders(document.getElementById('req-headers').value);
+  const body = document.getElementById('req-body').value;
+  const transport = override();
+  call(
+    `$session->browse()->post('${url}', body: …)`,
+    () => api.browse.post(url, { body, headers, transport }),
+  );
+};
+document.getElementById('btn-capture').onclick = () => {
+  const url = document.getElementById('url').value;
+  const pattern = document.getElementById('pattern').value;
+  call(
+    `$session->scrape()->captureNetworkBody('${url}', '${pattern}')`,
+    () => api.scrape.captureNetworkBody(url, pattern),
+  );
+};
+document.getElementById('btn-clear').onclick = () => {
+  call('$session->clear()', () => api.clear());
+};
+document.getElementById('btn-clear-domain').onclick = () => {
+  const domain = hostOf(document.getElementById('url').value);
+  call(`$session->clear('${domain}')`, () => api.clear(domain));
+};
+
+const scenarios = [
+  {
+    id: 'typy',
+    title: 'typy: HTTP GET',
+    blurb: 'Flashscore page fetch. Open by key, browse GET on HttpBrowser, read HTML from the Response. This is the happy path the four HTTP consumers already have.',
+    steps: [
+      { label: 'open data-provider session', run() { api.open('data-provider:flashscore:results:42'); } , php: "$sessions->open(SessionKey::fromString('data-provider:flashscore:results:42'));" },
+      { label: 'browse GET Flashscore', run() { api.browse.get('https://www.flashscore.com/match/abc'); }, php: "$html = $session->browse()->get($url)->content;" },
+    ],
+  },
+  {
+    id: 'luxmed',
+    title: 'luxmed: port + POST',
+    blurb: 'Portal Session. Cookie provider injected at open, mobile headers on the Session, POST token then GET with Authorization. saveSession is later — v1 persists cookies after each request.',
+    steps: [
+      { label: 'open user-42 with portal cookies', run() { api.open('user-42', { cookies: 'portal', headers: { 'User-Agent': 'okhttp/4.12.0', Accept: 'application/json' } }); }, php: "$sessions->open(SessionKey::fromString('user-42'), cookies: $portalTokens, headers: $mobile);" },
+      { label: 'POST token endpoint', run() { api.browse.post('https://portalpacjenta.luxmed.pl/token', { body: 'grant_type=password', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); }, php: "$session->browse()->post($tokenUrl, body: $form);" },
+      { label: 'GET with Authorization', run() { api.browse.get('https://portalpacjenta.luxmed.pl/terms', { headers: { Authorization: 'tok_42' } }); }, php: "$session->browse()->get($url, headers: ['Authorization' => $token]);" },
+    ],
+  },
+  {
+    id: 'flights-chrome',
+    title: 'flights: Chrome capture',
+    blurb: 'Airline timetable. Session default is Chrome. One scrape call navigates, waits, and returns the matching XHR body. Cookies are not wired. Profile dies before return.',
+    steps: [
+      { label: 'open wizzair as Chrome', run() { api.open('wizzair', { transport: Transport.Chrome }); }, php: "$sessions->open(SessionKey::fromString('wizzair'), transport: Transport::Chrome);" },
+      { label: 'capture timetableV2', run() { api.scrape.captureNetworkBody('https://www.wizzair.com/search', 'timetableV2'); }, php: "$json = $session->scrape()->captureNetworkBody($url, 'timetableV2')->content;" },
+    ],
+  },
+  {
+    id: 'flights-cli',
+    title: 'flights CLI: GET then clear',
+    blurb: 'HttpBrowser session from --session, fetch, optional whole-Session clear. Same façade as typy.',
+    steps: [
+      { label: 'open default', run() { api.open('default'); }, php: "$sessions->open(SessionKey::fromString('default'));" },
+      { label: 'GET example', run() { api.browse.get('https://example.com/'); }, php: "$session->browse()->get($url);" },
+      { label: 'clear whole Session', run() { api.clear(); }, php: "$session->clear();" },
+    ],
+  },
+  {
+    id: 'illegal-chrome-post',
+    title: 'Illegal: POST on Chrome',
+    blurb: 'v1 POST is HttpClient/HttpBrowser only. Chrome POST is later. The call should fail, not silently use HTTP.',
+    steps: [
+      { label: 'open Chrome session', run() { api.open('bot', { transport: Transport.Chrome }); }, php: "$sessions->open(SessionKey::fromString('bot'), transport: Transport::Chrome);" },
+      { label: 'POST (should fail)', run() { api.browse.post('https://www.wizzair.com/search', { body: 'x=1' }); }, php: "$session->browse()->post($url, body: 'x=1');" },
+    ],
+  },
+  {
+    id: 'override',
+    title: 'Per-request transport override',
+    blurb: 'Session default stays HttpBrowser. One GET asks for Chrome. Next GET without override is HTTP again. Chrome override is ephemeral and cookieless.',
+    steps: [
+      { label: 'open HttpBrowser session', run() { api.open('ceneo'); }, php: "$sessions->open(SessionKey::fromString('ceneo'));" },
+      { label: 'GET via HTTP (cookies stored)', run() { api.browse.get('https://example.com/offers'); }, php: "$session->browse()->get($url);" },
+      { label: 'GET override Chrome', run() { api.browse.get('https://www.wizzair.com/', { transport: Transport.Chrome }); }, php: "$session->browse()->get($url, transport: Transport::Chrome);" },
+      { label: 'GET HTTP again', run() { api.browse.get('https://example.com/offers'); }, php: "$session->browse()->get($url); // default still HttpBrowser" },
+    ],
+  },
+];
+
+let active = 0;
+let stepIndex = 0;
+
+function drawScenario() {
+  const sc = scenarios[active];
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  scenarios.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.textContent = s.title;
+    if (i === active) b.classList.add('on');
+    b.onclick = () => {
+      active = i;
+      stepIndex = 0;
+      logLines = [];
+      logEl.textContent = '';
+      lastSnap = null;
+      api.reset();
+      drawScenario();
+      render();
+    };
+    tabs.append(b);
+  });
+  const box = document.getElementById('scenario');
+  box.innerHTML = '';
+  const p = document.createElement('p');
+  p.textContent = sc.blurb;
+  box.append(p);
+  sc.steps.forEach((st, i) => {
+    const row = document.createElement('div');
+    row.className = 'step' + (i < stepIndex ? ' done' : '');
+    const n = document.createElement('div');
+    n.className = 'n';
+    n.textContent = String(i + 1);
+    const btn = document.createElement('button');
+    btn.textContent = st.label;
+    btn.disabled = i !== stepIndex;
+    if (i === stepIndex) btn.classList.add('ghost');
+    btn.onclick = () => {
+      call(st.php, st.run);
+      stepIndex = i + 1;
+      drawScenario();
+      const banner = document.createElement('div');
+      const failed = logLines[0] && logLines[0].startsWith('error');
+      banner.className = 'banner ' + (failed ? 'warn' : 'ok');
+      banner.textContent = failed
+        ? 'That call is illegal in v1. The Session stayed as it was.'
+        : (i === sc.steps.length - 1 ? 'Walkthrough complete. Check the state panel for the shape this leaves.' : 'Watch the highlighted fields.');
+      box.insertBefore(banner, box.children[1] || null);
+    };
+    const php = document.createElement('code');
+    php.style.display = 'block';
+    php.style.marginTop = '.35rem';
+    php.style.color = 'var(--muted)';
+    php.style.fontSize = '.78rem';
+    php.textContent = st.php;
+    const col = document.createElement('div');
+    col.append(btn, php);
+    row.append(n, col);
+    box.append(row);
+  });
+}
+
+drawScenario();
+render();
+</script>
+</body>
+</html>

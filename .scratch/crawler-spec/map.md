@@ -2,7 +2,7 @@
 
 ## Destination
 
-A locked spec for **Browsing** (`sabat24/browsing-bundle`) in this repo: product boundary, Session model, transports, browse/scrape façades, packaging/hosting, and a whole-flights adoption plan. Complete enough that a later session can write the bundle and cut flights over (HTTP Crawler plus Airline Chrome capture) without further product decisions. Site parsers stay in apps. This map does not extract PHP or migrate apps.
+Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/browsing-bundle`): product boundary, Session model, transports, browse/scrape façades, packaging/hosting, and a whole-flights adoption plan. A later session can write the bundle and cut flights over (HTTP Crawler plus Airline Chrome capture) without further product decisions. Site parsers stay in apps. This map does not extract PHP or migrate apps.
 
 ## Notes
 
@@ -11,7 +11,7 @@ A locked spec for **Browsing** (`sabat24/browsing-bundle`) in this repo: product
 - One bounded context. Session aggregate. Browse façade (act) and scrape façade (generic read). Three transports (HttpClient, HttpBrowser, Chrome); consumer chooses, per-request override; Chrome is a Composer extra.
 - Session is the bundle concept, not User. Cookie provider port; filesystem default. Apps bind users (Luxmed `user-{id}`).
 - Consumers that constrain the spec: flights, typy, luxmed, logistic/php, translator. First cutover is whole flights. Other cutovers are later efforts.
-- PHP ≥ 8.4, Symfony 8.1. No PHP scaffold until this map is clear.
+- PHP ≥ 8.4, Symfony 8.1. First PHP slice: issue 09 (HttpBrowser GET).
 - Tracker: [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md).
 
 ## Decisions so far
@@ -24,12 +24,21 @@ A locked spec for **Browsing** (`sabat24/browsing-bundle`) in this repo: product
 
 - [Package identity](issues/03-package-identity.md): `sabat24/browsing-bundle`, MIT, Packagist.org, namespace `sabat24\Browsing\` — [0002-package-identity](../../../docs/adr/0002-package-identity.md)
 
+- [v1 capability set](issues/04-v1-capability-set.md): v1 is three transports + Session/cookies + GET/POST HTTP + ephemeral cookieless Chrome (GET + network capture with keep predicate) + configurable Bot prevention; later are other Chrome lifecycles, DOM scrape, page acts, identity port, cookie sync
+
+- [Public API façades](issues/05-public-api-facades.md): `SessionFactory::open` → Session handle with browse/scrape; `captureNetwork($url, keep:)`; `NetworkKeep::contains` — stub: [Browsing.php](prototype/Browsing.php)
+
+- [Flights cutover plan](issues/06-flights-cutover-plan.md): Packagist require + delete in-tree Crawler/Chrome; callers use `SessionFactory` / `captureNetwork`; local overlay is a committed hook that regenerates gitignored `composer.local.json` — findings: [research file](research/local-bundle-consumption.md)
+
+- [Semver / BC policy](issues/07-semver-bc-policy.md): first tag 0.1.0, no BC on 0.x; flights `^0.1` and bump per 0.y; 1.0 when five apps have no in-tree browsing, then Symfony-like BC (patch may be a small enhancement)
+
+- [Flex recipe and CI](issues/08-flex-recipe-and-ci.md): no Flex recipe (`type: symfony-bundle` auto-register); Chrome is `suggest`; GHA PHPUnit/PHPStan/PHPCS on 8.4+8.5 × Symfony 8.1, prefer-lowest on 8.4; Chrome tests skip or fixture job; one job without chrome-php
+
+- [HttpBrowser GET Session](issues/09-httpbrowser-get-session.md): package scaffold + `SessionFactory` / HttpBrowser GET + filesystem cookies; CLI Docker dev stack; tests only through `SessionFactory` and local fixture
+
 ## Not yet specified
 
-- Flex recipe and CI for the package.
-- Semver / BC policy once a public API exists.
-- How local path-repos vs tagged versions are used while flights is first consumer.
-- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). Their needs are inventoried; v1 vs later is [v1 capability set](issues/04-v1-capability-set.md).
+- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights overlay hook is the pattern they copy; the playbooks themselves are later efforts.
 
 ## Out of scope
 
@@ -37,3 +46,4 @@ A locked spec for **Browsing** (`sabat24/browsing-bundle`) in this repo: product
 - Messenger, scrape planning, and alert orchestration (flights Search, luxmed Client, translator jobs).
 - Implementing the bundle or cutting over any app inside this map.
 - Extracting cook-it DDD or live-grid as part of this effort.
+- Which PHP types and bundle config keys are frozen at 1.0 (catalog after the five-app stamp, not this spec).
