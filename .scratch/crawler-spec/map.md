@@ -36,6 +36,8 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 - [HttpBrowser GET Session](issues/09-httpbrowser-get-session.md): package scaffold + `SessionFactory` / HttpBrowser GET + filesystem cookies; CLI Docker dev stack; tests only through `SessionFactory` and local fixture
 
+- [HTTP Session completeness](issues/10-http-session-completeness.md): HttpClient transport, POST/`Request`, headers/Base URL, 4xx `Response`, CookieProvider global + per-open, related-domain cookies, `clear($domain)`, portal-shaped integration tests — findings: issue Answer + `SessionFactoryHttpCompletenessTest`
+
 ## Not yet specified
 
 - Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights overlay hook is the pattern they copy; the playbooks themselves are later efforts.

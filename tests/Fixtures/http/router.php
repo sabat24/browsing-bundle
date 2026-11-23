@@ -8,6 +8,7 @@ if (!is_string($requestUri)) {
 }
 
 $path = parse_url($requestUri, PHP_URL_PATH) ?? '/';
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($path === '/page') {
     header('Content-Type: text/html; charset=UTF-8');
@@ -29,6 +30,39 @@ if ($path === '/set-cookie') {
     return;
 }
 
+if ($path === '/set-parent-cookie') {
+    setcookie('parent_session', 'parent-value', [
+        'expires' => time() + 3600,
+        'path' => '/',
+        'domain' => '.example.test',
+        'httponly' => false,
+        'samesite' => 'Lax',
+    ]);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'parent-cookie-set';
+
+    return;
+}
+
+if ($path === '/set-cookie-host') {
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+    if (!is_string($host)) {
+        $host = '127.0.0.1';
+    }
+    $cookieHost = explode(':', $host, 2)[0];
+    setcookie('host_session', 'host-specific', [
+        'expires' => time() + 3600,
+        'path' => '/',
+        'domain' => $cookieHost,
+        'httponly' => false,
+        'samesite' => 'Lax',
+    ]);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'host-cookie-set';
+
+    return;
+}
+
 if ($path === '/echo-cookie') {
     header('Content-Type: text/plain; charset=UTF-8');
     $cookieValue = $_COOKIE['fixture_session'] ?? '';
@@ -37,9 +71,89 @@ if ($path === '/echo-cookie') {
     return;
 }
 
+if ($path === '/echo-parent-cookie') {
+    header('Content-Type: text/plain; charset=UTF-8');
+    $cookieValue = $_COOKIE['parent_session'] ?? '';
+    echo is_string($cookieValue) ? $cookieValue : '';
+
+    return;
+}
+
+if ($path === '/echo-host-cookie') {
+    header('Content-Type: text/plain; charset=UTF-8');
+    $cookieValue = $_COOKIE['host_session'] ?? '';
+    echo is_string($cookieValue) ? $cookieValue : '';
+
+    return;
+}
+
 if ($path === '/echo-query') {
     header('Content-Type: text/plain; charset=UTF-8');
     echo http_build_query($_GET);
+
+    return;
+}
+
+if ($method === 'POST' && $path === '/echo-body') {
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo file_get_contents('php://input') ?: '';
+
+    return;
+}
+
+if ($method === 'POST' && $path === '/token') {
+    header('Content-Type: text/plain; charset=UTF-8');
+    setcookie('portal_session', 'portal-cookie', [
+        'expires' => time() + 3600,
+        'path' => '/',
+        'httponly' => false,
+        'samesite' => 'Lax',
+    ]);
+    echo 'fixture-access-token';
+
+    return;
+}
+
+if ($path === '/echo-headers') {
+    header('Content-Type: application/json; charset=UTF-8');
+    $wanted = ['User-Agent', 'Accept', 'Authorization', 'Content-Type', 'X-Custom'];
+    $out = [];
+    foreach ($wanted as $header) {
+        $serverKey = 'HTTP_' . str_replace('-', '_', strtoupper($header));
+        if ($header === 'Content-Type' && isset($_SERVER['CONTENT_TYPE'])) {
+            $out[$header] = $_SERVER['CONTENT_TYPE'];
+            continue;
+        }
+        if (isset($_SERVER[$serverKey]) && is_string($_SERVER[$serverKey])) {
+            $out[$header] = $_SERVER[$serverKey];
+        }
+    }
+    echo json_encode($out, JSON_THROW_ON_ERROR);
+
+    return;
+}
+
+if ($path === '/me') {
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!is_string($authorization) || $authorization === '') {
+        http_response_code(401);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'unauthorized';
+
+        return;
+    }
+
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'ok:' . $authorization;
+
+    return;
+}
+
+if (is_string($path) && preg_match('#^/status/(\d{3})$#', $path, $matches) === 1) {
+    $code = (int) $matches[1];
+    http_response_code($code);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'status-' . $code;
 
     return;
 }

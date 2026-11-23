@@ -17,4 +17,20 @@ interface Browse
         ?Transport $transport = null,
         ?string $userAgent = null,
     ): Response;
+
+    /**
+     * @param array<string, string> $headers
+     */
+    public function post(
+        string $url,
+        ?string $body = null,
+        array $headers = [],
+        ?Transport $transport = null,
+    ): Response;
+
+    public function request(
+        Request $request,
+        ?Transport $transport = null,
+        ?string $userAgent = null,
+    ): Response;
 }

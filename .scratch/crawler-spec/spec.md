@@ -217,7 +217,115 @@ Stories that must be visible at this seam include: empty SessionKey rejected; Ba
 
 Do **not** copy flights `CrawlerClientTest` as a pattern: that suite constructs `CrawlerClient` with `MockHttpClient` and reflection into `BrowserManager`. That is below this seam. DomainNameResolver / UrlQueryBuilder unit tests in flights are also below this seam; related-domain and query merge should show up as cookie/URL behavior on `Response`.
 
-Flights cutover verification is **not** this package’s suite. After Packagist require, flights rewrites its Airline scrapers onto this façade; those tests remain flights’ callers of `SessionFactory`. This package does not boot flights and does not parse Wizzair JSON.
+
+### Coverage
+
+Indexed after issues 09–10 (HTTP Session). Story 18 is covered for HttpClient and HttpBrowser only; Chrome remains issue 11. Stories 36+ and cutover rows stay open until issues 11–15.
+
+| Story | Status | Seam | Test |
+|-------|--------|------|------|
+| 1 | documented-only | SessionFactory | none |
+| 2 | documented-only | SessionFactory | none |
+| 3 | documented-only | SessionFactory | none |
+| 4 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear |
+| 5 | covered | SessionFactory | SessionKeyTest::testEmptyKeyIsRejected |
+| 6 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear |
+| 7 | covered | SessionFactory | SessionFactoryHttpBrowserTest |
+| 8 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPerRequestTransportOverrideDoesNotStick |
+| 9 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPerRequestTransportOverrideDoesNotStick |
+| 10 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPerRequestTransportOverrideDoesNotStick |
+| 11 | implementation-gap | SessionFactory | none |
+| 12 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testSessionHeadersMergeUnderPerRequestHeaders |
+| 13 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testSessionHeadersMergeUnderPerRequestHeaders |
+| 14 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBaseUrlResolvesRelativeUrls |
+| 15 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testAbsoluteUrlIgnoresBaseUrl |
+| 16 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testRelativeUrlWithoutBaseUrlThrows |
+| 17 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testOpenReturnsSessionWithBrowseAndClear |
+| 18 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowseGetWorksOnTransport |
+| 19 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testBrowseGetAcceptsQueryParameters |
+| 20 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowsePostEchoesBody |
+| 21 | implementation-gap | SessionFactory | none |
+| 22 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testBrowseRequestObject |
+| 23 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testRequestHelpers |
+| 24 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testSessionHeadersMergeUnderPerRequestHeaders |
+| 25 | implementation-gap | SessionFactory | none |
+| 26 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testUserAgentArgumentThrowsOnHttpTransports |
+| 27 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testBrowseGetReturnsHtmlPage |
+| 28 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testHttp4xxReturnsResponse |
+| 29 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testTransportFailureThrows |
+| 30 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testRelatedDomainCookiesAreSent |
+| 31 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testFilesystemCookiesSurviveSecondOpen |
+| 32 | covered | SessionFactory | SessionFactoryGlobalCookieProviderTest::testOpenWithoutCookiesUsesGloballyBoundProvider |
+| 33 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testCookiesOptionOnOpenUsesCustomProvider |
+| 34 | covered | SessionFactory | SessionFactoryHttpBrowserTest::testClearWipesSession |
+| 35 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testClearDomainWipesOnlyOneHost |
+| 36 | implementation-gap | SessionFactory | none |
+| 37 | implementation-gap | SessionFactory | none |
+| 38 | implementation-gap | SessionFactory | none |
+| 39 | implementation-gap | SessionFactory | none |
+| 40 | implementation-gap | SessionFactory | none |
+| 41 | implementation-gap | SessionFactory | none |
+| 42 | implementation-gap | SessionFactory | none |
+| 43 | implementation-gap | SessionFactory | none |
+| 44 | implementation-gap | SessionFactory | none |
+| 45 | implementation-gap | SessionFactory | none |
+| 46 | implementation-gap | SessionFactory | none |
+| 47 | implementation-gap | SessionFactory | none |
+| 48 | implementation-gap | SessionFactory | none |
+| 49 | implementation-gap | SessionFactory | none |
+| 50 | implementation-gap | SessionFactory | none |
+| 51 | implementation-gap | SessionFactory | none |
+| 52 | implementation-gap | SessionFactory | none |
+| 53 | implementation-gap | SessionFactory | none |
+| 54 | implementation-gap | SessionFactory | none |
+| 55 | implementation-gap | SessionFactory | none |
+| 56 | implementation-gap | SessionFactory | none |
+| 57 | implementation-gap | SessionFactory | none |
+| 58 | implementation-gap | SessionFactory | none |
+| 59 | implementation-gap | SessionFactory | none |
+| 60 | implementation-gap | SessionFactory | none |
+| 61 | implementation-gap | SessionFactory | none |
+| 62 | implementation-gap | SessionFactory | none |
+| 63 | implementation-gap | SessionFactory | none |
+| 64 | implementation-gap | SessionFactory | none |
+| 65 | implementation-gap | SessionFactory | none |
+| 66 | implementation-gap | SessionFactory | none |
+| 67 | implementation-gap | SessionFactory | none |
+| 68 | implementation-gap | SessionFactory | none |
+| 69 | implementation-gap | SessionFactory | none |
+| 70 | implementation-gap | SessionFactory | none |
+| 71 | implementation-gap | SessionFactory | none |
+| 72 | implementation-gap | SessionFactory | none |
+| 73 | implementation-gap | SessionFactory | none |
+| 74 | implementation-gap | SessionFactory | none |
+| 75 | implementation-gap | SessionFactory | none |
+| 76 | implementation-gap | SessionFactory | none |
+| 77 | implementation-gap | SessionFactory | none |
+| 78 | implementation-gap | SessionFactory | none |
+| 79 | implementation-gap | SessionFactory | none |
+| 80 | implementation-gap | SessionFactory | none |
+| 81 | implementation-gap | SessionFactory | none |
+| 82 | implementation-gap | SessionFactory | none |
+| 83 | implementation-gap | SessionFactory | none |
+| 84 | implementation-gap | SessionFactory | none |
+| 85 | implementation-gap | SessionFactory | none |
+| 86 | implementation-gap | SessionFactory | none |
+| 87 | implementation-gap | SessionFactory | none |
+| 88 | implementation-gap | SessionFactory | none |
+| 89 | implementation-gap | SessionFactory | none |
+| 90 | implementation-gap | SessionFactory | none |
+| 91 | implementation-gap | SessionFactory | none |
+| 92 | implementation-gap | SessionFactory | none |
+| 93 | implementation-gap | SessionFactory | none |
+| 94 | implementation-gap | SessionFactory | none |
+| 95 | implementation-gap | SessionFactory | none |
+| 96 | covered | SessionFactory | SessionFactoryHttpCompletenessTest::testPortalShapedSequence |
+| 97 | implementation-gap | SessionFactory | none |
+| 98 | implementation-gap | SessionFactory | none |
+| 99 | implementation-gap | SessionFactory | none |
+| 100 | implementation-gap | SessionFactory | none |
+| 101 | implementation-gap | SessionFactory | none |
+| 102 | covered | SessionFactory | SessionFactoryHttpCompletenessTest |
 
 ## Out of Scope
 

@@ -78,6 +78,11 @@ final class HttpFixtureServer
         return 'http://127.0.0.1:' . self::port();
     }
 
+    public static function hostUrl(string $host): string
+    {
+        return 'http://' . $host . ':' . self::port();
+    }
+
     private static function waitUntilReady(): void
     {
         $deadline = microtime(true) + 5.0;

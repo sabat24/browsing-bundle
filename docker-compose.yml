@@ -6,4 +6,7 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+    extra_hosts:
+      - "sub.example.test:127.0.0.1"
+      - "other.example.test:127.0.0.1"
     command: sleep infinity
