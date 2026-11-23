@@ -9,6 +9,7 @@ services:
             - '../../DependencyInjection/'
             - '../../Resources/'
             - '../../BrowsingBundle.php'
+            - '../../Infrastructure/Config/BrowsingSettings.php'
 
     sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider:
         arguments:

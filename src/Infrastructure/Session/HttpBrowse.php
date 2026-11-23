@@ -6,7 +6,9 @@ namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\CookieProvider;
+use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
 use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
 use sabat24\Browsing\Infrastructure\Http\SessionUrlResolver;
@@ -34,7 +36,9 @@ final readonly class HttpBrowse implements Browse
         private array $sessionHeaders,
         private ?string $baseUrl,
         private SessionCookieSynchronizer $cookieSynchronizer,
+        private BotPreventionDelayer $delayer,
         private EphemeralChromeExecutor $chromeExecutor,
+        private BrowsingSettings $settings,
         private mixed $browserFactory,
         private mixed $httpClientFactory,
         private mixed $httpClientCookieJarFactory,
@@ -78,6 +82,8 @@ final readonly class HttpBrowse implements Browse
             throw new \InvalidArgumentException('userAgent on HTTP transports is not supported.');
         }
 
+        $this->delayer->delayBeforeRequest();
+
         return match ($effectiveTransport) {
             Transport::HttpBrowser => $this->executeWithHttpBrowser($request),
             Transport::HttpClient => $this->executeWithHttpClient($request),
@@ -111,7 +117,7 @@ final readonly class HttpBrowse implements Browse
             $browser->getCookieJar(),
         );
 
-        $mergedHeaders = array_merge($this->sessionHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->sessionHeaders, $request->headers);
 
         $browser->request(
             strtoupper($request->method),
@@ -151,7 +157,7 @@ final readonly class HttpBrowse implements Browse
 
         $this->cookieSynchronizer->restore($this->cookieProvider, $this->key->value, $domain, $jar);
 
-        $mergedHeaders = array_merge($this->sessionHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->sessionHeaders, $request->headers);
         $mergedHeaders = $this->applyCookieHeader($jar, $requestUrl, $mergedHeaders);
 
         $options = [

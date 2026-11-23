@@ -10,6 +10,47 @@ if (!is_string($requestUri)) {
 $path = parse_url($requestUri, PHP_URL_PATH) ?? '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+if ($path === '/slow') {
+    sleep(2);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'slow-ok';
+
+    return;
+}
+
+if ($path === '/redirect-a') {
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+    if (!is_string($host)) {
+        $host = '127.0.0.1';
+    }
+    header('Location: http://' . $host . '/redirect-b', true, 302);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo '';
+
+    return;
+}
+
+if ($path === '/redirect-b') {
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+    if (!is_string($host)) {
+        $host = '127.0.0.1';
+    }
+    header('Location: http://' . $host . '/page', true, 302);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo '';
+
+    return;
+}
+
+if ($path === '/scroll-page') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body style="height:3000px"><div id="scroll-y">0</div>'
+        . '<script>setInterval(function(){var e=document.getElementById("scroll-y");'
+        . 'if(e){e.textContent=String(window.scrollY);}},50);</script></body></html>';
+
+    return;
+}
+
 if ($path === '/page') {
     header('Content-Type: text/html; charset=UTF-8');
     echo '<html><body><h1>fixture</h1></body></html>';

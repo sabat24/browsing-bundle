@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing;
 
+use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Infrastructure\Session\HttpSession;
 
 final readonly class SessionFactory
 {
     public function __construct(
         private CookieProvider $defaultCookieProvider,
+        private BrowsingSettings $settings,
+        private BotPreventionDelayer $delayer,
+        private EphemeralChromeExecutor $chromeExecutor,
     ) {
     }
 
@@ -33,6 +39,9 @@ final readonly class SessionFactory
             $cookieProvider,
             $headers,
             $baseUrl,
+            $this->settings,
+            $this->delayer,
+            $this->chromeExecutor,
         );
     }
 }
