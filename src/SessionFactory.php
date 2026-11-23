@@ -9,7 +9,7 @@ use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Infrastructure\Session\HttpSession;
 
-final readonly class SessionFactory
+final readonly class SessionFactory implements SessionFactoryInterface
 {
     public function __construct(
         private CookieProvider $defaultCookieProvider,
