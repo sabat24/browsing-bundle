@@ -25,9 +25,9 @@ final readonly class SessionFactory
     ): Session {
         $sessionTransport = $transport ?? Transport::HttpBrowser;
 
-        if ($sessionTransport !== Transport::HttpBrowser) {
+        if ($sessionTransport === Transport::Chrome) {
             throw new \InvalidArgumentException(sprintf(
-                'Transport "%s" is not supported in this version. Use HttpBrowser or omit transport for defaults.',
+                'Transport "%s" is not supported in this version. Use HttpClient, HttpBrowser, or omit transport.',
                 $sessionTransport->value,
             ));
         }

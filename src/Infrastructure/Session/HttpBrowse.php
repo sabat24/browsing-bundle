@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
-use sabat24\Browsing\Cookie;
 use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Infrastructure\Cookie\CookieMapper;
+use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
+use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
+use sabat24\Browsing\Infrastructure\Http\SessionUrlResolver;
 use sabat24\Browsing\Infrastructure\Http\UrlQueryBuilder;
+use sabat24\Browsing\Request;
 use sabat24\Browsing\Response;
 use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Transport;
+use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class HttpBrowse implements Browse
 {
     /**
-     * @param array<string, string> $sessionHeaders
+     * @param array<string, string>                                      $sessionHeaders
+     * @param callable(): HttpBrowser                                    $browserFactory
+     * @param callable(): HttpClientInterface                            $httpClientFactory
+     * @param callable(): CookieJar                                      $httpClientCookieJarFactory
      */
     public function __construct(
         private SessionKey $key,
@@ -26,7 +32,10 @@ final readonly class HttpBrowse implements Browse
         private CookieProvider $cookieProvider,
         private array $sessionHeaders,
         private ?string $baseUrl,
-        private HttpBrowser $browser,
+        private SessionCookieSynchronizer $cookieSynchronizer,
+        private mixed $browserFactory,
+        private mixed $httpClientFactory,
+        private mixed $httpClientCookieJarFactory,
     ) {
     }
 
@@ -41,120 +50,152 @@ final readonly class HttpBrowse implements Browse
         ?Transport $transport = null,
         ?string $userAgent = null,
     ): Response {
+        return $this->request(Request::get($url, $query, $headers), $transport, $userAgent);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    public function post(
+        string $url,
+        ?string $body = null,
+        array $headers = [],
+        ?Transport $transport = null,
+    ): Response {
+        return $this->request(Request::post($url, $body, $headers), $transport);
+    }
+
+    public function request(
+        Request $request,
+        ?Transport $transport = null,
+        ?string $userAgent = null,
+    ): Response {
         if ($userAgent !== null) {
-            throw new \InvalidArgumentException('userAgent on HttpBrowser is not supported.');
+            throw new \InvalidArgumentException('userAgent on HTTP transports is not supported.');
         }
 
         $effectiveTransport = $transport ?? $this->defaultTransport;
-        if ($effectiveTransport !== Transport::HttpBrowser) {
-            throw new \InvalidArgumentException(sprintf(
-                'Transport "%s" is not supported for browse()->get. Use HttpBrowser or omit override.',
+
+        return match ($effectiveTransport) {
+            Transport::HttpBrowser => $this->executeWithHttpBrowser($request),
+            Transport::HttpClient => $this->executeWithHttpClient($request),
+            Transport::Chrome => throw new \InvalidArgumentException(sprintf(
+                'Transport "%s" is not supported for browse()->request.',
                 $effectiveTransport->value,
-            ));
-        }
+            )),
+        };
+    }
 
-        $resolvedUrl = $this->resolveUrl($url);
-        $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $query);
-        $domain = $this->extractHost($requestUrl);
+    private function executeWithHttpBrowser(Request $request): Response
+    {
+        $browser = ($this->browserFactory)();
+        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
+        $domain = SessionUrlResolver::extractHost($requestUrl);
 
-        $this->restoreCookies($domain);
+        $this->cookieSynchronizer->restore(
+            $this->cookieProvider,
+            $this->key->value,
+            $domain,
+            $browser->getCookieJar(),
+        );
 
-        $mergedHeaders = array_merge($this->sessionHeaders, $headers);
+        $mergedHeaders = array_merge($this->sessionHeaders, $request->headers);
 
-        $this->browser->request(
-            Request::METHOD_GET,
+        $browser->request(
+            strtoupper($request->method),
             $requestUrl,
             [],
             [],
-            $this->formatRequestHeaders($mergedHeaders),
+            HttpHeaderServerParameters::fromHeaders($mergedHeaders),
+            $request->body,
         );
 
-        $this->saveCookies($domain);
+        $this->cookieSynchronizer->persist(
+            $this->cookieProvider,
+            $this->key->value,
+            $domain,
+            $browser->getCookieJar(),
+        );
 
-        $status = $this->browser->getInternalResponse()->getStatusCode();
-        $finalUrl = $this->browser->getInternalRequest()->getUri();
-        $content = $this->browser->getInternalResponse()->getContent();
+        $status = $browser->getInternalResponse()->getStatusCode();
+        $finalUrl = $browser->getInternalRequest()->getUri();
+        $content = $browser->getInternalResponse()->getContent();
 
         return new Response(
             $status,
             $finalUrl,
             $content,
-            $this->mapResponseCookies($domain),
+            $this->cookieSynchronizer->mapJarCookies($browser->getCookieJar(), $domain),
         );
     }
 
-    private function resolveUrl(string $url): string
+    private function executeWithHttpClient(Request $request): Response
     {
-        if (parse_url($url, PHP_URL_SCHEME) !== null) {
-            return $url;
+        $httpClient = ($this->httpClientFactory)();
+        $jar = ($this->httpClientCookieJarFactory)();
+        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
+        $domain = SessionUrlResolver::extractHost($requestUrl);
+
+        $this->cookieSynchronizer->restore($this->cookieProvider, $this->key->value, $domain, $jar);
+
+        $mergedHeaders = array_merge($this->sessionHeaders, $request->headers);
+        $mergedHeaders = $this->applyCookieHeader($jar, $requestUrl, $mergedHeaders);
+
+        $options = [
+            'headers' => $mergedHeaders,
+        ];
+        if ($request->body !== null) {
+            $options['body'] = $request->body;
         }
 
-        if ($this->baseUrl === null) {
-            throw new \InvalidArgumentException('Relative URL requires a Base URL on the Session.');
+        $response = $httpClient->request(strtoupper($request->method), $requestUrl, $options);
+
+        $status = $response->getStatusCode();
+        $content = $response->getContent(false);
+        $finalUrl = $response->getInfo('url');
+        if (!is_string($finalUrl) || $finalUrl === '') {
+            $finalUrl = $requestUrl;
         }
 
-        return rtrim($this->baseUrl, '/') . '/' . ltrim($url, '/');
-    }
-
-    private function extractHost(string $url): string
-    {
-        $host = parse_url($url, PHP_URL_HOST);
-        if (!is_string($host) || $host === '') {
-            throw new \InvalidArgumentException(sprintf('Cannot resolve host from URL "%s".', $url));
+        $setCookieHeaders = $response->getHeaders(false)['set-cookie'] ?? [];
+        if ($setCookieHeaders !== []) {
+            $jar->updateFromSetCookie($setCookieHeaders, $finalUrl);
         }
 
-        return $host;
-    }
+        $this->cookieSynchronizer->persist($this->cookieProvider, $this->key->value, $domain, $jar);
 
-  /**
-     * @param array<string, string> $headers
-     *
-     * @return array<string, array<int, string>>
-     */
-    private function formatRequestHeaders(array $headers): array
-    {
-        $formatted = [];
-        foreach ($headers as $name => $value) {
-            $formatted[$name] = [$value];
-        }
-
-        return $formatted;
-    }
-
-    private function restoreCookies(string $domain): void
-    {
-        $cookies = $this->cookieProvider->getCookies($this->key->value, $domain);
-
-        foreach ($cookies as $cookie) {
-            $this->browser->getCookieJar()->set(CookieMapper::toBrowserKit($cookie));
-        }
-    }
-
-    private function saveCookies(string $domain): void
-    {
-        /** @var array<string, list<Cookie>> $cookiesByDomain */
-        $cookiesByDomain = [];
-
-        foreach ($this->browser->getCookieJar()->all() as $cookie) {
-            $cookieDomain = $cookie->getDomain() !== '' ? $cookie->getDomain() : $domain;
-            $cookiesByDomain[$cookieDomain][] = CookieMapper::fromBrowserKit($cookie, $domain);
-        }
-
-        if ($cookiesByDomain !== []) {
-            $this->cookieProvider->saveCookiesByDomain($this->key->value, $cookiesByDomain);
-        }
+        return new Response(
+            $status,
+            $finalUrl,
+            $content,
+            $this->cookieSynchronizer->mapJarCookies($jar, $domain),
+        );
     }
 
     /**
-     * @return list<Cookie>
+     * @param array<string, string> $headers
+     *
+     * @return array<string, string>
      */
-    private function mapResponseCookies(string $fallbackDomain): array
+    private function applyCookieHeader(CookieJar $jar, string $url, array $headers): array
     {
-        $cookies = [];
-        foreach ($this->browser->getCookieJar()->all() as $cookie) {
-            $cookies[] = CookieMapper::fromBrowserKit($cookie, $fallbackDomain);
+        $parts = [];
+        foreach ($jar->allValues($url) as $name => $value) {
+            if (!is_string($name) || !is_scalar($value)) {
+                continue;
+            }
+
+            $parts[] = $name . '=' . (string) $value;
         }
 
-        return $cookies;
+        if ($parts === []) {
+            return $headers;
+        }
+
+        $headers['Cookie'] = implode('; ', $parts);
+
+        return $headers;
     }
 }

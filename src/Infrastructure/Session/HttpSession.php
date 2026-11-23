@@ -6,17 +6,24 @@ namespace sabat24\Browsing\Infrastructure\Session;
 
 use sabat24\Browsing\Browse;
 use sabat24\Browsing\CookieProvider;
+use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
 use sabat24\Browsing\Session;
 use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Transport;
+use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class HttpSession implements Session
 {
     private ?HttpBrowser $browser = null;
 
-    /**
+    private ?HttpClientInterface $httpClient = null;
+
+    private ?CookieJar $httpClientCookieJar = null;
+
+  /**
      * @param array<string, string> $sessionHeaders
      */
     public function __construct(
@@ -41,7 +48,10 @@ final class HttpSession implements Session
             $this->cookieProvider,
             $this->sessionHeaders,
             $this->baseUrl,
-            $this->getBrowser(),
+            new SessionCookieSynchronizer(),
+            $this->getBrowser(...),
+            $this->getHttpClient(...),
+            $this->getHttpClientCookieJar(...),
         );
     }
 
@@ -49,26 +59,18 @@ final class HttpSession implements Session
     {
         $this->cookieProvider->clearCookies($this->key->value, $domain);
 
-        if ($this->browser === null) {
-            return;
-        }
-
         if ($domain === null) {
-            $this->browser->getCookieJar()->clear();
+            $this->browser?->getCookieJar()->clear();
             $this->browser = null;
+            $this->httpClientCookieJar?->clear();
+            $this->httpClientCookieJar = null;
+            $this->httpClient = null;
 
             return;
         }
 
-        foreach ($this->browser->getCookieJar()->all() as $cookie) {
-            if ($cookie->getDomain() === $domain) {
-                $this->browser->getCookieJar()->expire(
-                    $cookie->getName(),
-                    $cookie->getPath(),
-                    $cookie->getDomain(),
-                );
-            }
-        }
+        $this->expireDomainFromJar($this->browser?->getCookieJar(), $domain);
+        $this->expireDomainFromJar($this->httpClientCookieJar, $domain);
     }
 
     private function getBrowser(): HttpBrowser
@@ -89,5 +91,45 @@ final class HttpSession implements Session
         }
 
         return $this->browser;
+    }
+
+    private function getHttpClient(): HttpClientInterface
+    {
+        $this->httpClient ??= HttpClient::create([
+            'headers' => [
+                'User-Agent' => 'Mozilla/5.0 (compatible; sabat24/browsing-bundle)',
+                'Accept' => 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+            ],
+            'timeout' => 30,
+            'max_redirects' => 5,
+            'verify_peer' => false,
+            'verify_host' => false,
+        ]);
+
+        return $this->httpClient;
+    }
+
+    private function getHttpClientCookieJar(): CookieJar
+    {
+        $this->httpClientCookieJar ??= new CookieJar();
+
+        return $this->httpClientCookieJar;
+    }
+
+    private function expireDomainFromJar(?CookieJar $jar, string $domain): void
+    {
+        if ($jar === null) {
+            return;
+        }
+
+        foreach ($jar->all() as $cookie) {
+            if ($cookie->getDomain() === $domain || $cookie->getDomain() === '.' . ltrim($domain, '.')) {
+                $jar->expire(
+                    $cookie->getName(),
+                    $cookie->getPath(),
+                    $cookie->getDomain(),
+                );
+            }
+        }
     }
 }
