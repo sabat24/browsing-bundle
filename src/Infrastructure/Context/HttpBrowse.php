@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Session;
+namespace sabat24\Browsing\Infrastructure\Context;
 
 use sabat24\Browsing\Browse;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\CookieProvider;
 use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use sabat24\Browsing\Infrastructure\Http\ContextCookieSynchronizer;
 use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
-use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
-use sabat24\Browsing\Infrastructure\Http\SessionUrlResolver;
 use sabat24\Browsing\Infrastructure\Http\UrlQueryBuilder;
+use sabat24\Browsing\Infrastructure\Http\UrlResolver;
 use sabat24\Browsing\Request;
 use sabat24\Browsing\Response;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Transport;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
@@ -24,18 +24,18 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class HttpBrowse implements Browse
 {
     /**
-     * @param array<string, string>                                      $sessionHeaders
+     * @param array<string, string>                                      $contextHeaders
      * @param callable(): HttpBrowser                                    $browserFactory
      * @param callable(): HttpClientInterface                            $httpClientFactory
      * @param callable(): CookieJar                                      $httpClientCookieJarFactory
      */
     public function __construct(
-        private SessionKey $key,
+        private ContextKey $key,
         private Transport $defaultTransport,
         private CookieProvider $cookieProvider,
-        private array $sessionHeaders,
+        private array $contextHeaders,
         private ?string $baseUrl,
-        private SessionCookieSynchronizer $cookieSynchronizer,
+        private ContextCookieSynchronizer $cookieSynchronizer,
         private BotPreventionDelayer $delayer,
         private EphemeralChromeExecutor $chromeExecutor,
         private BrowsingSettings $settings,
@@ -97,7 +97,7 @@ final readonly class HttpBrowse implements Browse
             throw new \InvalidArgumentException('browse()->post on Chrome is not supported.');
         }
 
-        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $resolvedUrl = UrlResolver::resolve($request->url, $this->baseUrl);
         $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
 
         return $this->chromeExecutor->getPage($requestUrl, $userAgent);
@@ -106,9 +106,9 @@ final readonly class HttpBrowse implements Browse
     private function executeWithHttpBrowser(Request $request): Response
     {
         $browser = ($this->browserFactory)();
-        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $resolvedUrl = UrlResolver::resolve($request->url, $this->baseUrl);
         $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
-        $domain = SessionUrlResolver::extractHost($requestUrl);
+        $domain = UrlResolver::extractHost($requestUrl);
 
         $this->cookieSynchronizer->restore(
             $this->cookieProvider,
@@ -117,7 +117,7 @@ final readonly class HttpBrowse implements Browse
             $browser->getCookieJar(),
         );
 
-        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->sessionHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders, $request->headers);
 
         $browser->request(
             strtoupper($request->method),
@@ -151,13 +151,13 @@ final readonly class HttpBrowse implements Browse
     {
         $httpClient = ($this->httpClientFactory)();
         $jar = ($this->httpClientCookieJarFactory)();
-        $resolvedUrl = SessionUrlResolver::resolve($request->url, $this->baseUrl);
+        $resolvedUrl = UrlResolver::resolve($request->url, $this->baseUrl);
         $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
-        $domain = SessionUrlResolver::extractHost($requestUrl);
+        $domain = UrlResolver::extractHost($requestUrl);
 
         $this->cookieSynchronizer->restore($this->cookieProvider, $this->key->value, $domain, $jar);
 
-        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->sessionHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders, $request->headers);
         $mergedHeaders = $this->applyCookieHeader($jar, $requestUrl, $mergedHeaders);
 
         $options = [

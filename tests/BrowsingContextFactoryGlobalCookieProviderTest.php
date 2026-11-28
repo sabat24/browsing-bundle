@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\Cookie;
 use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\SessionFactory;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 
-#[CoversClass(SessionFactory::class)]
-final class SessionFactoryGlobalCookieProviderTest extends KernelTestCase
+#[CoversClass(BrowsingContextFactory::class)]
+final class BrowsingContextFactoryGlobalCookieProviderTest extends KernelTestCase
 {
     /**
      * @param array<string, mixed> $options
@@ -33,7 +33,7 @@ final class SessionFactoryGlobalCookieProviderTest extends KernelTestCase
         self::assertInstanceOf(InMemoryCookieProvider::class, $provider);
 
         $cookie = new Cookie(
-            'fixture_session',
+            'fixture_context',
             'global-bound',
             new \DateTimeImmutable('+1 hour'),
             '/',
@@ -42,13 +42,13 @@ final class SessionFactoryGlobalCookieProviderTest extends KernelTestCase
             false,
             'Lax',
         );
-        $provider->saveCookiesByDomain('global-session', ['127.0.0.1' => [$cookie]]);
+        $provider->saveCookiesByDomain('global-context', ['127.0.0.1' => [$cookie]]);
 
-        $sessions = $container->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $container->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('global-session'));
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/echo-cookie');
+        $context = $browsingContextFactory->open(ContextKey::fromString('global-context'));
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-cookie');
 
         self::assertSame('global-bound', $response->content);
     }

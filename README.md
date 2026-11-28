@@ -1,6 +1,6 @@
 # Browsing (`sabat24/browsing-bundle`)
 
-Symfony bundle for site browsing (sessions, cookies, transports, generic reads). Site parsers stay in consuming apps. MIT. Namespace `sabat24\Browsing\`.
+Symfony bundle for site browsing (BrowsingContext, cookies, transports, generic reads). Site parsers stay in consuming apps. MIT. Namespace `sabat24\Browsing\`.
 
 Chrome transport and network-body capture require the optional Composer package `chrome-php/chrome` (`composer require chrome-php/chrome`). Composer prints a `suggest` message after install. Point the browser binary with the `CHROME_PATH` environment variable in consuming applications (Docker images often use `/usr/bin/chromium`), or set `browsing.chrome.binary` in YAML. There is no Flex recipe; Flex registers the bundle from `type: symfony-bundle`.
 

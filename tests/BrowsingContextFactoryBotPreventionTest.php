@@ -6,10 +6,10 @@ namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
 use sabat24\Browsing\NetworkKeep;
-use sabat24\Browsing\SessionFactory;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use sabat24\Browsing\Tests\Support\ChromeTestRequirements;
 use sabat24\Browsing\Tests\Support\RecordingMillisecondsSleeper;
@@ -18,8 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
-#[CoversClass(SessionFactory::class)]
-final class SessionFactoryBotPreventionTest extends KernelTestCase
+#[CoversClass(BrowsingContextFactory::class)]
+final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 {
     /**
      * @param array<string, mixed> $options
@@ -32,14 +32,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
     public function testBootsWithExtensionDefaultsAndNoForcedDelay(): void
     {
         self::bootKernel();
-        $sessions = self::getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = self::getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('default-delay-zero'));
+        $context = $browsingContextFactory->open(ContextKey::fromString('default-delay-zero'));
         $url = HttpFixtureServer::baseUrl() . '/page';
 
         $start = microtime(true);
-        $response = $session->browse()->get($url);
+        $response = $context->browse()->get($url);
         $elapsedMs = (microtime(true) - $start) * 1000;
 
         self::assertSame(200, $response->status);
@@ -55,14 +55,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
             ],
         ]);
         $kernel->boot();
-        $sessions = $kernel->getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('delay-configured'));
+        $context = $browsingContextFactory->open(ContextKey::fromString('delay-configured'));
         $url = HttpFixtureServer::baseUrl() . '/page';
 
         $start = microtime(true);
-        $response = $session->browse()->get($url);
+        $response = $context->browse()->get($url);
         $elapsedMs = (microtime(true) - $start) * 1000;
 
         self::assertSame(200, $response->status);
@@ -74,11 +74,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
     public function testHttpDefaultHeadersFromExtension(): void
     {
         self::bootKernel();
-        $sessions = self::getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = self::getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('http-default-headers'), transport: Transport::HttpClient);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/echo-headers');
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('http-default-headers'),
+            transport: Transport::HttpClient,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-headers');
 
         $decoded = json_decode($response->content, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
@@ -102,11 +105,11 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
             ],
         ]);
         $kernel->boot();
-        $sessions = $kernel->getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('http-yaml-headers'));
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/echo-headers');
+        $context = $browsingContextFactory->open(ContextKey::fromString('http-yaml-headers'));
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-headers');
         $decoded = json_decode($response->content, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
         self::assertSame('Browsing-Yaml-Override/2.0', $decoded['User-Agent'] ?? null);
@@ -123,13 +126,15 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
             ],
         ]);
         $kernel->boot();
-        $sessions = $kernel->getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('http-timeout'), transport: Transport::HttpClient);
-
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('http-timeout'),
+            transport: Transport::HttpClient,
+        );
         $this->expectException(TransportExceptionInterface::class);
-        $session->browse()->get(HttpFixtureServer::baseUrl() . '/slow');
+        $context->browse()->get(HttpFixtureServer::baseUrl() . '/slow');
 
         $kernel->shutdown();
     }
@@ -142,11 +147,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
             ],
         ]);
         $kernel->boot();
-        $sessions = $kernel->getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('http-redirects'), transport: Transport::HttpClient);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/redirect-a');
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('http-redirects'),
+            transport: Transport::HttpClient,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/redirect-a');
 
         self::assertSame(302, $response->status);
         self::assertStringContainsString('/redirect-b', $response->url);
@@ -159,11 +167,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
         self::bootKernel();
-        $sessions = self::getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = self::getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('chrome-scroll'), transport: Transport::Chrome);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/scroll-page');
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('chrome-scroll'),
+            transport: Transport::Chrome,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/scroll-page');
 
         self::assertStringContainsString('data-browsing-scroll-y="', $response->content);
         self::assertDoesNotMatchRegularExpression('/data-browsing-scroll-y="0"/', $response->content);
@@ -174,11 +185,14 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
         self::bootKernel();
-        $sessions = self::getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = self::getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('chrome-default-ua'), transport: Transport::Chrome);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/echo-ua');
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('chrome-default-ua'),
+            transport: Transport::Chrome,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-ua');
 
         self::assertStringContainsString('Chrome/131', $response->content);
     }
@@ -197,16 +211,19 @@ final class SessionFactoryBotPreventionTest extends KernelTestCase
         $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
         self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
 
-        $sessions = $kernel->getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
 
-        $session = $sessions->open(SessionKey::fromString('chrome-cooldown'), transport: Transport::Chrome);
-        $session->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('chrome-cooldown'),
+            transport: Transport::Chrome,
+        );
+        $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
 
         self::assertContains(80, $sleeper->recorded);
 
         $sleeper->recorded = [];
-        $session->scrape()->captureNetwork(
+        $context->scrape()->captureNetwork(
             HttpFixtureServer::baseUrl() . '/xhr-page',
             NetworkKeep::contains('/xhr/primary'),
         );

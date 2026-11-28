@@ -9,12 +9,12 @@ interface CookieProvider
     /**
      * @return list<Cookie>
      */
-    public function getCookies(string $sessionKey, string $domain): array;
+    public function getCookies(string $contextKey, string $domain): array;
 
     /**
      * @param array<string, list<Cookie>> $cookiesByDomain
      */
-    public function saveCookiesByDomain(string $sessionKey, array $cookiesByDomain): void;
+    public function saveCookiesByDomain(string $contextKey, array $cookiesByDomain): void;
 
-    public function clearCookies(string $sessionKey, ?string $domain = null): void;
+    public function clearCookies(string $contextKey, ?string $domain = null): void;
 }

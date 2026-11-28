@@ -9,18 +9,18 @@ use sabat24\Browsing\CookieProvider;
 use sabat24\Browsing\Infrastructure\Cookie\CookieMapper;
 use Symfony\Component\BrowserKit\CookieJar;
 
-final class SessionCookieSynchronizer
+final class ContextCookieSynchronizer
 {
-    public function restore(CookieProvider $provider, string $sessionKey, string $domain, CookieJar $jar): void
+    public function restore(CookieProvider $provider, string $contextKey, string $domain, CookieJar $jar): void
     {
-        $cookies = $provider->getCookies($sessionKey, $domain);
+        $cookies = $provider->getCookies($contextKey, $domain);
 
         foreach ($cookies as $cookie) {
             $jar->set(CookieMapper::toBrowserKit($cookie));
         }
     }
 
-    public function persist(CookieProvider $provider, string $sessionKey, string $domain, CookieJar $jar): void
+    public function persist(CookieProvider $provider, string $contextKey, string $domain, CookieJar $jar): void
     {
         /** @var array<string, list<Cookie>> $cookiesByDomain */
         $cookiesByDomain = [];
@@ -31,7 +31,7 @@ final class SessionCookieSynchronizer
         }
 
         if ($cookiesByDomain !== []) {
-            $provider->saveCookiesByDomain($sessionKey, $cookiesByDomain);
+            $provider->saveCookiesByDomain($contextKey, $cookiesByDomain);
         }
     }
 

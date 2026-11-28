@@ -1,8 +1,8 @@
 # Browsing
 
-Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: sessions, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a session. Site parsers stay in consuming apps. PHP namespace: `sabat24\Browsing\`.
+Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: BrowsingContext, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a context. Site parsers stay in consuming apps. PHP namespace: `sabat24\Browsing\`.
 
-This repo is the package home. Implement from [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md).
+This repo is the package home. v1 product: [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md). Luxmed cutover: [`.scratch/luxmed-cutover/spec.md`](.scratch/luxmed-cutover/spec.md).
 
 ## Runtime environment
 
@@ -26,7 +26,11 @@ make rector
 
 ## Wayfinding
 
-Load [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md) to implement. The wayfinder map that locked it: [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md). Issue-tracker operations: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+v1 product spec (locked): [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md). Map that locked it: [`.scratch/crawler-spec/map.md`](.scratch/crawler-spec/map.md).
+
+Luxmed cutover spec (locked): [`.scratch/luxmed-cutover/spec.md`](.scratch/luxmed-cutover/spec.md). Map: [`.scratch/luxmed-cutover/map.md`](.scratch/luxmed-cutover/map.md).
+
+Typy cutover spec (locked): [`.scratch/typy-cutover/spec.md`](.scratch/typy-cutover/spec.md). Map: [`.scratch/typy-cutover/map.md`](.scratch/typy-cutover/map.md). Issue-tracker operations: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 
 ## Language
 
@@ -34,4 +38,4 @@ Terms: [`GLOSSARY.md`](GLOSSARY.md). Standing architecture: [`docs/adr/`](docs/a
 
 ## Consumers
 
-flights, typy, luxmed, logistic/php, translator. First cutover is whole flights (HTTP Crawler plus Airline Chrome capture). Other apps later; their needs still constrain this spec.
+flights, typy, luxmed, logistic/php, translator. Flights and luxmed have cut over. Next cutover is typy ([`.scratch/typy-cutover/map.md`](.scratch/typy-cutover/map.md)). logistic and translator stay later.

@@ -1,6 +1,6 @@
 {
     "name": "sabat24/browsing-bundle",
-    "description": "Symfony bundle for site browsing: sessions, cookies, and HTTP transports",
+    "description": "Symfony bundle for site browsing: BrowsingContext, cookies, and HTTP transports",
     "type": "symfony-bundle",
     "license": "MIT",
     "minimum-stability": "stable",

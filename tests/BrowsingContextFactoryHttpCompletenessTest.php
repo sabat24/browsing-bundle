@@ -6,26 +6,26 @@ namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\Request;
-use sabat24\Browsing\SessionFactory;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
 use sabat24\Browsing\Transport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
-#[CoversClass(SessionFactory::class)]
-final class SessionFactoryHttpCompletenessTest extends KernelTestCase
+#[CoversClass(BrowsingContextFactory::class)]
+final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
 {
-    private SessionFactory $sessions;
+    private BrowsingContextFactory $browsingContextFactory;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $sessions = static::getContainer()->get(SessionFactory::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
-        $this->sessions = $sessions;
+        $browsingContextFactory = static::getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
+        $this->browsingContextFactory = $browsingContextFactory;
     }
 
     /**
@@ -40,8 +40,11 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     #[DataProvider('httpTransports')]
     public function testBrowseGetWorksOnTransport(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('get-' . $transport->value), transport: $transport);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('get-' . $transport->value),
+            transport: $transport,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
 
         self::assertSame(200, $response->status);
         self::assertStringContainsString('<h1>fixture</h1>', $response->content);
@@ -49,24 +52,27 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
 
     public function testPerRequestTransportOverrideDoesNotStick(): void
     {
-        $session = $this->sessions->open(
-            SessionKey::fromString('override-stick'),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('override-stick'),
             transport: Transport::HttpBrowser,
         );
         $url = HttpFixtureServer::baseUrl() . '/page';
 
-        $clientResponse = $session->browse()->get($url, transport: Transport::HttpClient);
+        $clientResponse = $context->browse()->get($url, transport: Transport::HttpClient);
         self::assertSame(200, $clientResponse->status);
 
-        $browserResponse = $session->browse()->get($url);
+        $browserResponse = $context->browse()->get($url);
         self::assertSame(200, $browserResponse->status);
     }
 
     #[DataProvider('httpTransports')]
     public function testBrowsePostEchoesBody(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('post-' . $transport->value), transport: $transport);
-        $response = $session->browse()->post(
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('post-' . $transport->value),
+            transport: $transport,
+        );
+        $response = $context->browse()->post(
             HttpFixtureServer::baseUrl() . '/echo-body',
             body: 'grant_type=password&username=u',
             headers: ['Content-Type' => 'application/x-www-form-urlencoded'],
@@ -79,8 +85,11 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     #[DataProvider('httpTransports')]
     public function testBrowseRequestObject(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('request-' . $transport->value), transport: $transport);
-        $response = $session->browse()->request(
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('request-' . $transport->value),
+            transport: $transport,
+        );
+        $response = $context->browse()->request(
             Request::get(HttpFixtureServer::baseUrl() . '/echo-query', ['q' => 'x']),
         );
 
@@ -96,18 +105,18 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     }
 
     #[DataProvider('httpTransports')]
-    public function testSessionHeadersMergeUnderPerRequestHeaders(Transport $transport): void
+    public function testContextHeadersMergeUnderPerRequestHeaders(Transport $transport): void
     {
-        $session = $this->sessions->open(
-            SessionKey::fromString('headers-' . $transport->value),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('headers-' . $transport->value),
             transport: $transport,
             headers: [
-                'User-Agent' => 'session-mobile-ua',
+                'User-Agent' => 'context-mobile-ua',
                 'Accept' => 'application/json',
             ],
         );
 
-        $response = $session->browse()->get(
+        $response = $context->browse()->get(
             HttpFixtureServer::baseUrl() . '/echo-headers',
             headers: ['Authorization' => 'Bearer token-1'],
         );
@@ -115,29 +124,31 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
         $decoded = json_decode($response->content, true);
         self::assertIsArray($decoded);
         self::assertSame('Bearer token-1', $decoded['Authorization'] ?? null);
-        self::assertSame('session-mobile-ua', $decoded['User-Agent'] ?? null);
+        self::assertSame('context-mobile-ua', $decoded['User-Agent'] ?? null);
         self::assertSame('application/json', $decoded['Accept'] ?? null);
     }
 
     #[DataProvider('httpTransports')]
     public function testUserAgentArgumentThrowsOnHttpTransports(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('ua-' . $transport->value), transport: $transport);
-
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('ua-' . $transport->value),
+            transport: $transport,
+        );
         $this->expectException(\InvalidArgumentException::class);
-        $session->browse()->get(HttpFixtureServer::baseUrl() . '/page', userAgent: 'chrome-only');
+        $context->browse()->get(HttpFixtureServer::baseUrl() . '/page', userAgent: 'chrome-only');
     }
 
     #[DataProvider('httpTransports')]
     public function testBaseUrlResolvesRelativeUrls(Transport $transport): void
     {
-        $session = $this->sessions->open(
-            SessionKey::fromString('base-' . $transport->value),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('base-' . $transport->value),
             transport: $transport,
             baseUrl: HttpFixtureServer::baseUrl(),
         );
 
-        $response = $session->browse()->get('/echo-query', query: ['q' => 'rel']);
+        $response = $context->browse()->get('/echo-query', query: ['q' => 'rel']);
 
         self::assertSame(200, $response->status);
         self::assertSame('q=rel', $response->content);
@@ -146,51 +157,88 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     #[DataProvider('httpTransports')]
     public function testAbsoluteUrlIgnoresBaseUrl(Transport $transport): void
     {
-        $session = $this->sessions->open(
-            SessionKey::fromString('abs-' . $transport->value),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('abs-' . $transport->value),
             transport: $transport,
             baseUrl: 'https://example.invalid',
         );
 
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
 
         self::assertSame(200, $response->status);
     }
 
     public function testRelativeUrlWithoutBaseUrlThrows(): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('no-base'));
+        $context = $this->browsingContextFactory->open(ContextKey::fromString('no-base'));
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Relative URL requires a Base URL');
 
-        $session->browse()->get('/page');
+        $context->browse()->get('/page');
     }
 
     #[DataProvider('httpTransports')]
     public function testHttp4xxReturnsResponse(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('4xx-' . $transport->value), transport: $transport);
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/status/401');
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('4xx-' . $transport->value),
+            transport: $transport,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/401');
 
         self::assertSame(401, $response->status);
         self::assertSame('status-401', $response->content);
     }
 
     #[DataProvider('httpTransports')]
+    public function testHttp5xxReturnsResponse(Transport $transport): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('5xx-' . $transport->value),
+            transport: $transport,
+        );
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/503');
+
+        self::assertSame(503, $response->status);
+        self::assertSame('status-503', $response->content);
+    }
+
+    #[DataProvider('httpTransports')]
+    public function testBrowseGetMergesQueryWithExistingUrlQueryAndOverridesKeys(Transport $transport): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('query-merge-' . $transport->value),
+            transport: $transport,
+        );
+        $url = HttpFixtureServer::baseUrl() . '/echo-query?keep=1&override=old';
+
+        $response = $context->browse()->get($url, query: ['override' => 'new', 'added' => '2']);
+
+        self::assertSame(200, $response->status);
+        parse_str($response->content, $merged);
+        self::assertSame('1', $merged['keep'] ?? null);
+        self::assertSame('new', $merged['override'] ?? null);
+        self::assertSame('2', $merged['added'] ?? null);
+        self::assertStringContainsString('override=new', $response->url);
+    }
+
+    #[DataProvider('httpTransports')]
     public function testTransportFailureThrows(Transport $transport): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('fail-' . $transport->value), transport: $transport);
-
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('fail-' . $transport->value),
+            transport: $transport,
+        );
         $this->expectException(TransportExceptionInterface::class);
-        $session->browse()->get('http://127.0.0.1:1/closed');
+        $context->browse()->get('http://127.0.0.1:1/closed');
     }
 
     public function testCookiesOptionOnOpenUsesCustomProvider(): void
     {
         $provider = new InMemoryCookieProvider();
         $cookie = new \sabat24\Browsing\Cookie(
-            'fixture_session',
+            'fixture_context',
             'from-memory',
             new \DateTimeImmutable('+1 hour'),
             '/',
@@ -201,12 +249,12 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
         );
         $provider->saveCookiesByDomain('custom-cookies', ['127.0.0.1' => [$cookie]]);
 
-        $session = $this->sessions->open(
-            SessionKey::fromString('custom-cookies'),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('custom-cookies'),
             cookies: $provider,
         );
 
-        $response = $session->browse()->get(HttpFixtureServer::baseUrl() . '/echo-cookie');
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-cookie');
 
         self::assertSame('from-memory', $response->content);
     }
@@ -214,35 +262,35 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     #[DataProvider('httpTransports')]
     public function testRelatedDomainCookiesAreSent(Transport $transport): void
     {
-        $session = $this->sessions->open(
-            SessionKey::fromString('related-' . $transport->value),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('related-' . $transport->value),
             transport: $transport,
         );
         $sub = HttpFixtureServer::hostUrl('sub.example.test');
         $other = HttpFixtureServer::hostUrl('other.example.test');
 
-        $session->browse()->get($sub . '/set-parent-cookie');
-        $echo = $session->browse()->get($other . '/echo-parent-cookie');
+        $context->browse()->get($sub . '/set-parent-cookie');
+        $echo = $context->browse()->get($other . '/echo-parent-cookie');
 
         self::assertSame('parent-value', $echo->content);
     }
 
     public function testClearDomainWipesOnlyOneHost(): void
     {
-        $key = SessionKey::fromString('clear-domain-' . uniqid('', true));
-        $session = $this->sessions->open($key);
+        $key = ContextKey::fromString('clear-domain-' . uniqid('', true));
+        $context = $this->browsingContextFactory->open($key);
         $base = HttpFixtureServer::baseUrl();
         $sub = HttpFixtureServer::hostUrl('sub.example.test');
 
-        $session->browse()->get($base . '/set-cookie');
-        $session->browse()->get($sub . '/set-cookie-host');
+        $context->browse()->get($base . '/set-cookie');
+        $context->browse()->get($sub . '/set-cookie-host');
 
-        $session->clear('127.0.0.1');
+        $context->clear('127.0.0.1');
 
-        $localEcho = $session->browse()->get($base . '/echo-cookie');
+        $localEcho = $context->browse()->get($base . '/echo-cookie');
         self::assertSame('', $localEcho->content);
 
-        $subEcho = $session->browse()->get($sub . '/echo-host-cookie');
+        $subEcho = $context->browse()->get($sub . '/echo-host-cookie');
         self::assertSame('host-specific', $subEcho->content);
     }
 
@@ -251,8 +299,8 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
     {
         $provider = new InMemoryCookieProvider();
         $base = HttpFixtureServer::baseUrl();
-        $session = $this->sessions->open(
-            SessionKey::fromString('portal-' . $transport->value),
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('portal-' . $transport->value),
             transport: $transport,
             cookies: $provider,
             headers: [
@@ -262,7 +310,7 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
             baseUrl: $base,
         );
 
-        $tokenResponse = $session->browse()->post(
+        $tokenResponse = $context->browse()->post(
             '/token',
             body: 'grant_type=password',
             headers: ['Content-Type' => 'application/x-www-form-urlencoded'],
@@ -270,7 +318,7 @@ final class SessionFactoryHttpCompletenessTest extends KernelTestCase
         self::assertSame(200, $tokenResponse->status);
         self::assertSame('fixture-access-token', $tokenResponse->content);
 
-        $meResponse = $session->browse()->get(
+        $meResponse = $context->browse()->get(
             '/me',
             headers: ['Authorization' => 'fixture-access-token'],
         );

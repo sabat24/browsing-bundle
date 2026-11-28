@@ -18,12 +18,12 @@ final readonly class FilesystemCookieProvider implements CookieProvider
     /**
      * @return list<Cookie>
      */
-    public function getCookies(string $sessionKey, string $domain): array
+    public function getCookies(string $contextKey, string $domain): array
     {
         $allCookies = [];
 
         foreach (DomainNameResolver::getRelatedDomains($domain) as $relatedDomain) {
-            $path = $this->domainFilePath($sessionKey, $relatedDomain);
+            $path = $this->domainFilePath($contextKey, $relatedDomain);
             if (!is_file($path)) {
                 continue;
             }
@@ -54,12 +54,12 @@ final readonly class FilesystemCookieProvider implements CookieProvider
     /**
      * @param array<string, list<Cookie>> $cookiesByDomain
      */
-    public function saveCookiesByDomain(string $sessionKey, array $cookiesByDomain): void
+    public function saveCookiesByDomain(string $contextKey, array $cookiesByDomain): void
     {
         foreach ($cookiesByDomain as $domain => $cookies) {
-            $sessionDir = $this->sessionDir($sessionKey);
-            if (!is_dir($sessionDir) && !mkdir($sessionDir, 0775, true) && !is_dir($sessionDir)) {
-                throw new \RuntimeException(sprintf('Cannot create cookie directory "%s".', $sessionDir));
+            $contextDir = $this->contextDir($contextKey);
+            if (!is_dir($contextDir) && !mkdir($contextDir, 0775, true) && !is_dir($contextDir)) {
+                throw new \RuntimeException(sprintf('Cannot create cookie directory "%s".', $contextDir));
             }
 
             $payload = array_map(
@@ -68,40 +68,40 @@ final readonly class FilesystemCookieProvider implements CookieProvider
             );
 
             $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
-            $path = $this->domainFilePath($sessionKey, $domain);
+            $path = $this->domainFilePath($contextKey, $domain);
             if (file_put_contents($path, $encoded) === false) {
                 throw new \RuntimeException(sprintf('Cannot write cookies to "%s".', $path));
             }
         }
     }
 
-    public function clearCookies(string $sessionKey, ?string $domain = null): void
+    public function clearCookies(string $contextKey, ?string $domain = null): void
     {
         if ($domain === null) {
-            $sessionDir = $this->sessionDir($sessionKey);
-            if (!is_dir($sessionDir)) {
+            $contextDir = $this->contextDir($contextKey);
+            if (!is_dir($contextDir)) {
                 return;
             }
 
-            $this->removeDirectory($sessionDir);
+            $this->removeDirectory($contextDir);
 
             return;
         }
 
-        $path = $this->domainFilePath($sessionKey, $domain);
+        $path = $this->domainFilePath($contextKey, $domain);
         if (is_file($path)) {
             unlink($path);
         }
     }
 
-    private function sessionDir(string $sessionKey): string
+    private function contextDir(string $contextKey): string
     {
-        return $this->storageDir . '/' . $this->sanitizeKey($sessionKey);
+        return $this->storageDir . '/' . $this->sanitizeKey($contextKey);
     }
 
-    private function domainFilePath(string $sessionKey, string $domain): string
+    private function domainFilePath(string $contextKey, string $domain): string
     {
-        return $this->sessionDir($sessionKey) . '/' . $this->sanitizeKey($domain) . '.json';
+        return $this->contextDir($contextKey) . '/' . $this->sanitizeKey($domain) . '.json';
     }
 
     private function sanitizeKey(string $value): string

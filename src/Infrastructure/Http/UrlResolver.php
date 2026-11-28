@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing\Infrastructure\Http;
 
-final class SessionUrlResolver
+final class UrlResolver
 {
     public static function resolve(string $url, ?string $baseUrl): string
     {
@@ -13,7 +13,7 @@ final class SessionUrlResolver
         }
 
         if ($baseUrl === null) {
-            throw new \InvalidArgumentException('Relative URL requires a Base URL on the Session.');
+            throw new \InvalidArgumentException('Relative URL requires a Base URL on the BrowsingContext.');
         }
 
         return rtrim($baseUrl, '/') . '/' . ltrim($url, '/');
