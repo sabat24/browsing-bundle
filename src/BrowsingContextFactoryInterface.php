@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing;
 
-interface SessionFactoryInterface
+interface BrowsingContextFactoryInterface
 {
     /**
      * @param array<string, string> $headers
      */
     public function open(
-        SessionKey $key,
+        ContextKey $key,
         ?Transport $transport = null,
         ?CookieProvider $cookies = null,
         array $headers = [],
         ?string $baseUrl = null,
-    ): Session;
+    ): BrowsingContext;
 }

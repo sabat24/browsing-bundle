@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing;
 
-interface Session
+interface BrowsingContext
 {
-    public function key(): SessionKey;
+    public function key(): ContextKey;
 
     public function browse(): Browse;
 

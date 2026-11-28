@@ -2,7 +2,7 @@
 
 /**
  * PROTOTYPE — throwaway public API sketch for Public API façades.
- * Not production. Not autoloaded. The question: does this Session / Browse / Scrape
+ * Not production. Not autoloaded. The question: does this BrowsingContext / Browse / Scrape
  * surface feel right for v1?
  */
 
@@ -17,37 +17,37 @@ use DateTimeImmutable;
  * Injected entry. Bundle default transport and filesystem CookieProvider apply
  * when those arguments are omitted.
  */
-interface SessionFactory
+interface BrowsingContextFactory
 {
     /**
-     * @param array<string, string> $headers Session headers, merged under per-request headers
+     * @param array<string, string> $headers context headers, merged under per-request headers
      */
     public function open(
-        SessionKey $key,
+        ContextKey $key,
         ?Transport $transport = null,
         ?CookieProvider $cookies = null,
         array $headers = [],
         ?string $baseUrl = null,
-    ): Session;
+    ): BrowsingContext;
 }
 
 /**
  * Aggregate handle. Identity and cookies live here; acts go through Browse,
  * generic reads through Scrape. Not a god client.
  */
-interface Session
+interface BrowsingContext
 {
-    public function key(): SessionKey;
+    public function key(): ContextKey;
 
     public function browse(): Browse;
 
     public function scrape(): Scrape;
 
-    /** Omit $domain to clear the whole Session. */
+    /** Omit $domain to clear the whole BrowsingContext. */
     public function clear(?string $domain = null): void;
 }
 
-/** Session operations that change browsing state. v1: GET/POST/request only. */
+/** BrowsingContext operations that change browsing state. v1: GET/POST/request only. */
 interface Browse
 {
     /**
@@ -80,7 +80,7 @@ interface Browse
 }
 
 /**
- * Session operations that read browsing state. v1: network-body capture only.
+ * BrowsingContext operations that read browsing state. v1: network-body capture only.
  * CSS/XPath and wait-for-selector are later. Page HTML is Response::content
  * from Browse, not a Scrape method.
  */
@@ -120,12 +120,12 @@ enum Transport: string
     case Chrome = 'chrome';
 }
 
-final readonly class SessionKey
+final readonly class ContextKey
 {
     public function __construct(public string $value)
     {
         if ($value === '') {
-            throw new \InvalidArgumentException('SessionKey must be non-empty.');
+            throw new \InvalidArgumentException('ContextKey must be non-empty.');
         }
     }
 
@@ -142,12 +142,12 @@ final readonly class SessionKey
 interface CookieProvider
 {
     /** @return list<Cookie> */
-    public function getCookies(string $sessionKey, string $domain): array;
+    public function getCookies(string $contextKey, string $domain): array;
 
     /** @param array<string, list<Cookie>> $cookiesByDomain */
-    public function saveCookiesByDomain(string $sessionKey, array $cookiesByDomain): void;
+    public function saveCookiesByDomain(string $contextKey, array $cookiesByDomain): void;
 
-    public function clearCookies(string $sessionKey, string $domain): void;
+    public function clearCookies(string $contextKey, string $domain): void;
 }
 
 final readonly class Cookie
@@ -211,29 +211,29 @@ final readonly class Response
  * --- consumer shapes this is meant to replace ---
  *
  * typy:
- *   $session = $sessions->open(SessionKey::fromString('data-provider:flashscore:results:42'));
- *   $html = $session->browse()->get($url)->content;
+ *   $context = $browsingContextFactory->open(ContextKey::fromString('data-provider:flashscore:results:42'));
+ *   $html = $context->browse()->get($url)->content;
  *
  * luxmed portal:
- *   $session = $sessions->open(
- *       SessionKey::fromString('user-'.$id),
+ *   $context = $browsingContextFactory->open(
+ *       ContextKey::fromString('user-'.$id),
  *       cookies: new UserTokenCookieProvider(...),
  *       headers: $mobileHeaders,
  *       baseUrl: 'https://portalpacjenta.luxmed.pl',
  *   );
- *   $session->browse()->post('/token', body: $form, headers: ['Content-Type' => 'application/x-www-form-urlencoded']);
- *   $session->browse()->get($url, headers: ['Authorization' => $token]);
+ *   $context->browse()->post('/token', body: $form, headers: ['Content-Type' => 'application/x-www-form-urlencoded']);
+ *   $context->browse()->get($url, headers: ['Authorization' => $token]);
  *
  * flights Airline:
- *   $session = $sessions->open(SessionKey::fromString('wizzair'), transport: Transport::Chrome);
- *   $json = $session->scrape()->captureNetwork(
+ *   $context = $browsingContextFactory->open(ContextKey::fromString('wizzair'), transport: Transport::Chrome);
+ *   $json = $context->scrape()->captureNetwork(
  *       $searchUrl,
  *       keep: NetworkKeep::contains('timetableV2'),
  *       userAgent: $randomUa,
  *   )->content;
  *
  * flights CLI:
- *   $session = $sessions->open(SessionKey::fromString($cliSession));
- *   $page = $session->browse()->get($url);
- *   if ($clear) { $session->clear(); }
+ *   $context = $browsingContextFactory->open(ContextKey::fromString($cliContext));
+ *   $page = $context->browse()->get($url);
+ *   if ($clear) { $context->clear(); }
  */

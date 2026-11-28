@@ -100,7 +100,7 @@ if ($path === '/xhr-decoy-only') {
 }
 
 if ($path === '/set-cookie') {
-    setcookie('fixture_session', 'persisted-value', [
+    setcookie('fixture_context', 'persisted-value', [
         'expires' => time() + 3600,
         'path' => '/',
         'httponly' => false,
@@ -147,7 +147,7 @@ if ($path === '/set-cookie-host') {
 
 if ($path === '/echo-cookie') {
     header('Content-Type: text/plain; charset=UTF-8');
-    $cookieValue = $_COOKIE['fixture_session'] ?? '';
+    $cookieValue = $_COOKIE['fixture_context'] ?? '';
     echo is_string($cookieValue) ? $cookieValue : '';
 
     return;

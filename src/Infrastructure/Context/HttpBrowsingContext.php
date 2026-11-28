@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Session;
+namespace sabat24\Browsing\Infrastructure\Context;
 
 use sabat24\Browsing\Browse;
+use sabat24\Browsing\BrowsingContext;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\CookieProvider;
 use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Infrastructure\Http\SessionCookieSynchronizer;
+use sabat24\Browsing\Infrastructure\Http\ContextCookieSynchronizer;
 use sabat24\Browsing\Scrape;
-use sabat24\Browsing\Session;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Transport;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-final class HttpSession implements Session
+final class HttpBrowsingContext implements BrowsingContext
 {
     private ?HttpBrowser $browser = null;
 
@@ -28,13 +28,13 @@ final class HttpSession implements Session
     private ?CookieJar $httpClientCookieJar = null;
 
     /**
-     * @param array<string, string> $sessionHeaders
+     * @param array<string, string> $contextHeaders
      */
     public function __construct(
-        private readonly SessionKey $key,
+        private readonly ContextKey $key,
         private readonly Transport $defaultTransport,
         private readonly CookieProvider $cookieProvider,
-        private readonly array $sessionHeaders,
+        private readonly array $contextHeaders,
         private readonly ?string $baseUrl,
         private readonly BrowsingSettings $settings,
         private readonly BotPreventionDelayer $delayer,
@@ -42,7 +42,7 @@ final class HttpSession implements Session
     ) {
     }
 
-    public function key(): SessionKey
+    public function key(): ContextKey
     {
         return $this->key;
     }
@@ -53,9 +53,9 @@ final class HttpSession implements Session
             $this->key,
             $this->defaultTransport,
             $this->cookieProvider,
-            $this->sessionHeaders,
+            $this->contextHeaders,
             $this->baseUrl,
-            new SessionCookieSynchronizer(),
+            new ContextCookieSynchronizer(),
             $this->delayer,
             $this->chromeExecutor,
             $this->settings,

@@ -52,7 +52,7 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 ## Not yet specified
 
-- Cutover playbooks for typy, luxmed, logistic, and translator (later efforts). The flights path repository plus Compose volume is the pattern they copy; the playbooks themselves are later efforts.
+- Typy: [typy cutover](../typy-cutover/map.md) / [spec](../typy-cutover/spec.md). Logistic and translator remain later; they copy the standing path. Luxmed: [luxmed cutover](../luxmed-cutover/map.md).
 
 ## Out of scope
 

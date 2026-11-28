@@ -7,9 +7,9 @@ namespace sabat24\Browsing;
 use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Infrastructure\Session\HttpSession;
+use sabat24\Browsing\Infrastructure\Context\HttpBrowsingContext;
 
-final readonly class SessionFactory implements SessionFactoryInterface
+final readonly class BrowsingContextFactory implements BrowsingContextFactoryInterface
 {
     public function __construct(
         private CookieProvider $defaultCookieProvider,
@@ -23,19 +23,19 @@ final readonly class SessionFactory implements SessionFactoryInterface
      * @param array<string, string> $headers
      */
     public function open(
-        SessionKey $key,
+        ContextKey $key,
         ?Transport $transport = null,
         ?CookieProvider $cookies = null,
         array $headers = [],
         ?string $baseUrl = null,
-    ): Session {
-        $sessionTransport = $transport ?? Transport::HttpBrowser;
+    ): BrowsingContext {
+        $defaultTransport = $transport ?? Transport::HttpBrowser;
 
         $cookieProvider = $cookies ?? $this->defaultCookieProvider;
 
-        return new HttpSession(
+        return new HttpBrowsingContext(
             $key,
-            $sessionTransport,
+            $defaultTransport,
             $cookieProvider,
             $headers,
             $baseUrl,

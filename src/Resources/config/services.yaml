@@ -18,9 +18,9 @@ services:
     sabat24\Browsing\CookieProvider:
         alias: sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider
 
-    sabat24\Browsing\SessionFactory:
+    sabat24\Browsing\BrowsingContextFactory:
         public: true
 
-    sabat24\Browsing\SessionFactoryInterface:
-        alias: sabat24\Browsing\SessionFactory
+    sabat24\Browsing\BrowsingContextFactoryInterface:
+        alias: sabat24\Browsing\BrowsingContextFactory
         public: true

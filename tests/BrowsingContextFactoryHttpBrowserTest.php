@@ -6,42 +6,42 @@ namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use sabat24\Browsing\Browse;
+use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\BrowsingContextFactoryInterface;
+use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\Scrape;
-use sabat24\Browsing\SessionFactory;
-use sabat24\Browsing\SessionFactoryInterface;
-use sabat24\Browsing\SessionKey;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-#[CoversClass(SessionFactory::class)]
-final class SessionFactoryHttpBrowserTest extends KernelTestCase
+#[CoversClass(BrowsingContextFactory::class)]
+final class BrowsingContextFactoryHttpBrowserTest extends KernelTestCase
 {
-    private SessionFactory $sessions;
+    private BrowsingContextFactory $browsingContextFactory;
 
     protected function setUp(): void
     {
         self::bootKernel();
         $container = static::getContainer();
-        $sessions = $container->get(SessionFactoryInterface::class);
-        self::assertInstanceOf(SessionFactory::class, $sessions);
-        $this->sessions = $sessions;
+        $browsingContextFactory = $container->get(BrowsingContextFactoryInterface::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
+        $this->browsingContextFactory = $browsingContextFactory;
     }
 
-    public function testOpenReturnsSessionWithBrowseAndClear(): void
+    public function testOpenReturnsBrowsingContextWithBrowseAndClear(): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('integration-session'));
+        $context = $this->browsingContextFactory->open(ContextKey::fromString('integration-context'));
 
-        self::assertSame('integration-session', $session->key()->value);
-        self::assertInstanceOf(Browse::class, $session->browse());
-        self::assertInstanceOf(Scrape::class, $session->scrape());
+        self::assertSame('integration-context', $context->key()->value);
+        self::assertInstanceOf(Browse::class, $context->browse());
+        self::assertInstanceOf(Scrape::class, $context->scrape());
     }
 
     public function testBrowseGetReturnsHtmlPage(): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('get-page'));
+        $context = $this->browsingContextFactory->open(ContextKey::fromString('get-page'));
         $url = HttpFixtureServer::baseUrl() . '/page';
 
-        $response = $session->browse()->get($url);
+        $response = $context->browse()->get($url);
 
         self::assertSame(200, $response->status);
         self::assertStringContainsString('/page', $response->url);
@@ -50,10 +50,10 @@ final class SessionFactoryHttpBrowserTest extends KernelTestCase
 
     public function testBrowseGetAcceptsQueryParameters(): void
     {
-        $session = $this->sessions->open(SessionKey::fromString('get-query'));
+        $context = $this->browsingContextFactory->open(ContextKey::fromString('get-query'));
         $url = HttpFixtureServer::baseUrl() . '/echo-query';
 
-        $response = $session->browse()->get($url, ['q' => '1']);
+        $response = $context->browse()->get($url, ['q' => '1']);
 
         self::assertSame(200, $response->status);
         self::assertSame('q=1', $response->content);
@@ -61,33 +61,33 @@ final class SessionFactoryHttpBrowserTest extends KernelTestCase
 
     public function testFilesystemCookiesSurviveSecondOpen(): void
     {
-        $key = SessionKey::fromString('cookie-persist-' . uniqid('', true));
+        $key = ContextKey::fromString('cookie-persist-' . uniqid('', true));
         $setUrl = HttpFixtureServer::baseUrl() . '/set-cookie';
         $echoUrl = HttpFixtureServer::baseUrl() . '/echo-cookie';
 
-        $first = $this->sessions->open($key);
+        $first = $this->browsingContextFactory->open($key);
         $setResponse = $first->browse()->get($setUrl);
         self::assertSame(200, $setResponse->status);
         self::assertNotEmpty($setResponse->cookies);
 
-        $second = $this->sessions->open($key);
+        $second = $this->browsingContextFactory->open($key);
         $echoResponse = $second->browse()->get($echoUrl);
 
         self::assertSame(200, $echoResponse->status);
         self::assertSame('persisted-value', $echoResponse->content);
     }
 
-    public function testClearWipesSession(): void
+    public function testClearWipesBrowsingContext(): void
     {
-        $key = SessionKey::fromString('clear-session-' . uniqid('', true));
+        $key = ContextKey::fromString('clear-context-' . uniqid('', true));
         $setUrl = HttpFixtureServer::baseUrl() . '/set-cookie';
         $echoUrl = HttpFixtureServer::baseUrl() . '/echo-cookie';
 
-        $session = $this->sessions->open($key);
-        $session->browse()->get($setUrl);
-        $session->clear();
+        $context = $this->browsingContextFactory->open($key);
+        $context->browse()->get($setUrl);
+        $context->clear();
 
-        $fresh = $this->sessions->open($key);
+        $fresh = $this->browsingContextFactory->open($key);
         $echoResponse = $fresh->browse()->get($echoUrl);
 
         self::assertSame('', $echoResponse->content);

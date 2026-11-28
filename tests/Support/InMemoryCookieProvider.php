@@ -18,12 +18,12 @@ final class InMemoryCookieProvider implements CookieProvider
     /**
      * @return list<Cookie>
      */
-    public function getCookies(string $sessionKey, string $domain): array
+    public function getCookies(string $contextKey, string $domain): array
     {
         $cookies = [];
 
         foreach (DomainNameResolver::getRelatedDomains($domain) as $relatedDomain) {
-            foreach ($this->store[$sessionKey][$relatedDomain] ?? [] as $cookie) {
+            foreach ($this->store[$contextKey][$relatedDomain] ?? [] as $cookie) {
                 $cookies[] = $cookie;
             }
         }
@@ -34,26 +34,26 @@ final class InMemoryCookieProvider implements CookieProvider
     /**
      * @param array<string, list<Cookie>> $cookiesByDomain
      */
-    public function saveCookiesByDomain(string $sessionKey, array $cookiesByDomain): void
+    public function saveCookiesByDomain(string $contextKey, array $cookiesByDomain): void
     {
         foreach ($cookiesByDomain as $domain => $cookies) {
-            $this->store[$sessionKey][$domain] = $cookies;
+            $this->store[$contextKey][$domain] = $cookies;
         }
     }
 
-    public function clearCookies(string $sessionKey, ?string $domain = null): void
+    public function clearCookies(string $contextKey, ?string $domain = null): void
     {
         if ($domain === null) {
-            unset($this->store[$sessionKey]);
+            unset($this->store[$contextKey]);
 
             return;
         }
 
-        unset($this->store[$sessionKey][$domain]);
+        unset($this->store[$contextKey][$domain]);
     }
 
-    public function hasDomain(string $sessionKey, string $domain): bool
+    public function hasDomain(string $contextKey, string $domain): bool
     {
-        return isset($this->store[$sessionKey][$domain]);
+        return isset($this->store[$contextKey][$domain]);
     }
 }
