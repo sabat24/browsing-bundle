@@ -51,6 +51,56 @@ if ($path === '/scroll-page') {
     return;
 }
 
+if ($path === '/scroll-detect') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body style="height:3000px"><div id="scrolled">no</div>'
+        . '<script>window.addEventListener("scroll", function(){'
+        . 'var e=document.getElementById("scrolled"); if(e){e.textContent="yes";}});</script>'
+        . '</body></html>';
+
+    return;
+}
+
+if ($path === '/session-write') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body>session-written'
+        . '<script>sessionStorage.setItem("browsing-mark", "from-first-get");</script>'
+        . '</body></html>';
+
+    return;
+}
+
+if ($path === '/session-read') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><div id="mark">unset</div>'
+        . '<script>document.getElementById("mark").textContent'
+        . ' = sessionStorage.getItem("browsing-mark") || "empty";</script>'
+        . '</body></html>';
+
+    return;
+}
+
+if ($path === '/nav-from') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>from</h1><a id="go" href="/nav-to">go</a></body></html>';
+
+    return;
+}
+
+if ($path === '/nav-to') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>arrived</h1></body></html>';
+
+    return;
+}
+
+if ($path === '/input-page') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><input id="box" value="hello"></body></html>';
+
+    return;
+}
+
 if ($path === '/page') {
     header('Content-Type: text/html; charset=UTF-8');
     echo '<html><body><h1>fixture</h1></body></html>';

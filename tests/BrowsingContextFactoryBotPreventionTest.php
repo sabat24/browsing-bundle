@@ -7,7 +7,9 @@ namespace sabat24\Browsing\Tests;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ChromeLifecycle;
 use sabat24\Browsing\ContextKey;
+use sabat24\Browsing\OpenOptions;
 use sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
 use sabat24\Browsing\NetworkKeep;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
@@ -79,7 +81,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('http-default-headers'),
-            transport: Transport::HttpClient,
+            new OpenOptions(transport: Transport::HttpClient),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-headers');
 
@@ -131,7 +133,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('http-timeout'),
-            transport: Transport::HttpClient,
+            new OpenOptions(transport: Transport::HttpClient),
         );
         $this->expectException(TransportExceptionInterface::class);
         $context->browse()->get(HttpFixtureServer::baseUrl() . '/slow');
@@ -152,7 +154,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('http-redirects'),
-            transport: Transport::HttpClient,
+            new OpenOptions(transport: Transport::HttpClient),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/redirect-a');
 
@@ -172,7 +174,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('chrome-scroll'),
-            transport: Transport::Chrome,
+            new OpenOptions(transport: Transport::Chrome),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/scroll-page');
 
@@ -190,7 +192,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('chrome-default-ua'),
-            transport: Transport::Chrome,
+            new OpenOptions(transport: Transport::Chrome),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-ua');
 
@@ -216,7 +218,7 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
 
         $context = $browsingContextFactory->open(
             ContextKey::fromString('chrome-cooldown'),
-            transport: Transport::Chrome,
+            new OpenOptions(transport: Transport::Chrome),
         );
         $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
 
@@ -231,5 +233,121 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
         self::assertContains(80, $sleeper->recorded);
 
         $kernel->shutdown();
+    }
+
+    #[Group('chrome')]
+    public function testDelayAppliesToLongLivedGet(): void
+    {
+        ChromeTestRequirements::requireChromeOrSkip($this);
+        $kernel = new BotPreventionConfigKernel('test', true, [
+            'bot_prevention' => [
+                'delay_min_ms' => 80,
+                'delay_max_ms' => 80,
+            ],
+        ], recordingSleeper: true);
+        $kernel->boot();
+
+        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
+        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
+
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
+
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('long-lived-delay-' . uniqid('', true)),
+            new OpenOptions(
+                transport: Transport::Chrome,
+                lifecycle: ChromeLifecycle::LongLived,
+            ),
+        );
+
+        try {
+            $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+            self::assertContains(80, $sleeper->recorded);
+        } finally {
+            $context->close();
+            $kernel->shutdown();
+        }
+    }
+
+    #[Group('chrome')]
+    public function testCloseCooldownDoesNotRunPerLongLivedGet(): void
+    {
+        ChromeTestRequirements::requireChromeOrSkip($this);
+        $kernel = new BotPreventionConfigKernel('test', true, [
+            'bot_prevention' => [
+                'chrome_cooldown_ms' => 80,
+            ],
+        ], recordingSleeper: true);
+        $kernel->boot();
+
+        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
+        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
+
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
+
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('long-lived-no-cooldown-' . uniqid('', true)),
+            new OpenOptions(
+                transport: Transport::Chrome,
+                lifecycle: ChromeLifecycle::LongLived,
+            ),
+        );
+
+        try {
+            $sleeper->recorded = [];
+            $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+            $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+            self::assertNotContains(80, $sleeper->recorded);
+        } finally {
+            $context->close();
+            $kernel->shutdown();
+        }
+    }
+
+    #[Group('chrome')]
+    public function testBrowseActsDoNotTakeDelayBeforeRequest(): void
+    {
+        ChromeTestRequirements::requireChromeOrSkip($this);
+        $kernel = new BotPreventionConfigKernel('test', true, [
+            'bot_prevention' => [
+                'delay_min_ms' => 80,
+                'delay_max_ms' => 80,
+            ],
+        ], recordingSleeper: true);
+        $kernel->boot();
+
+        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
+        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
+
+        $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
+
+        $context = $browsingContextFactory->open(
+            ContextKey::fromString('long-lived-acts-no-delay-' . uniqid('', true)),
+            new OpenOptions(
+                transport: Transport::Chrome,
+                lifecycle: ChromeLifecycle::LongLived,
+            ),
+        );
+
+        try {
+            $context->browse()->get(HttpFixtureServer::baseUrl() . '/nav-from');
+            $sleeper->recorded = [];
+
+            $context->browse()->evaluate(
+                'function () { document.getElementById("go").click(); }',
+            );
+            $context->browse()->waitForNavigation();
+            $context->browse()->evaluate('function () { return document.querySelector("h1").textContent; }');
+            $context->browse()->cdpSend('Browser.getVersion');
+            $context->browse()->keyboard('Backspace');
+
+            self::assertSame([], $sleeper->recorded);
+        } finally {
+            $context->close();
+            $kernel->shutdown();
+        }
     }
 }

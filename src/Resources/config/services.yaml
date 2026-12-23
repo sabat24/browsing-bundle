@@ -9,17 +9,27 @@ services:
             - '../../DependencyInjection/'
             - '../../Resources/'
             - '../../BrowsingBundle.php'
+            - '../../FilesystemIdentityProvider.php'
             - '../../Infrastructure/Config/BrowsingSettings.php'
 
     sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider:
         arguments:
             $storageDir: '%browsing.cookie_dir%'
 
+    sabat24\Browsing\FilesystemIdentityProvider:
+        public: true
+        autowire: true
+        autoconfigure: false
+        arguments:
+            $storageDir: '%browsing.identity_dir%'
+
     sabat24\Browsing\CookieProvider:
         alias: sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider
 
     sabat24\Browsing\BrowsingContextFactory:
         public: true
+        arguments:
+            $defaultIdentityProvider: '@?sabat24\Browsing\IdentityProvider'
 
     sabat24\Browsing\BrowsingContextFactoryInterface:
         alias: sabat24\Browsing\BrowsingContextFactory

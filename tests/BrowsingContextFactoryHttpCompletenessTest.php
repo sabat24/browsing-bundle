@@ -7,7 +7,9 @@ namespace sabat24\Browsing\Tests;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ChromeLifecycle;
 use sabat24\Browsing\ContextKey;
+use sabat24\Browsing\OpenOptions;
 use sabat24\Browsing\Request;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
@@ -42,7 +44,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('get-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
 
@@ -54,7 +56,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('override-stick'),
-            transport: Transport::HttpBrowser,
+            new OpenOptions(transport: Transport::HttpBrowser),
         );
         $url = HttpFixtureServer::baseUrl() . '/page';
 
@@ -70,7 +72,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('post-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $response = $context->browse()->post(
             HttpFixtureServer::baseUrl() . '/echo-body',
@@ -87,7 +89,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('request-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $response = $context->browse()->request(
             Request::get(HttpFixtureServer::baseUrl() . '/echo-query', ['q' => 'x']),
@@ -109,11 +111,13 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('headers-' . $transport->value),
-            transport: $transport,
-            headers: [
-                'User-Agent' => 'context-mobile-ua',
-                'Accept' => 'application/json',
-            ],
+            new OpenOptions(
+                transport: $transport,
+                headers: [
+                    'User-Agent' => 'context-mobile-ua',
+                    'Accept' => 'application/json',
+                ],
+            ),
         );
 
         $response = $context->browse()->get(
@@ -133,7 +137,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('ua-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $this->expectException(\InvalidArgumentException::class);
         $context->browse()->get(HttpFixtureServer::baseUrl() . '/page', userAgent: 'chrome-only');
@@ -144,8 +148,10 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('base-' . $transport->value),
-            transport: $transport,
-            baseUrl: HttpFixtureServer::baseUrl(),
+            new OpenOptions(
+                transport: $transport,
+                baseUrl: HttpFixtureServer::baseUrl(),
+            ),
         );
 
         $response = $context->browse()->get('/echo-query', query: ['q' => 'rel']);
@@ -159,8 +165,10 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('abs-' . $transport->value),
-            transport: $transport,
-            baseUrl: 'https://example.invalid',
+            new OpenOptions(
+                transport: $transport,
+                baseUrl: 'https://example.invalid',
+            ),
         );
 
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
@@ -183,7 +191,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('4xx-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/401');
 
@@ -196,7 +204,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('5xx-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/503');
 
@@ -209,7 +217,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('query-merge-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $url = HttpFixtureServer::baseUrl() . '/echo-query?keep=1&override=old';
 
@@ -228,7 +236,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('fail-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $this->expectException(TransportExceptionInterface::class);
         $context->browse()->get('http://127.0.0.1:1/closed');
@@ -251,7 +259,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
 
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('custom-cookies'),
-            cookies: $provider,
+            new OpenOptions(cookies: $provider),
         );
 
         $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/echo-cookie');
@@ -264,7 +272,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('related-' . $transport->value),
-            transport: $transport,
+            new OpenOptions(transport: $transport),
         );
         $sub = HttpFixtureServer::hostUrl('sub.example.test');
         $other = HttpFixtureServer::hostUrl('other.example.test');
@@ -301,13 +309,15 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
         $base = HttpFixtureServer::baseUrl();
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('portal-' . $transport->value),
-            transport: $transport,
-            cookies: $provider,
-            headers: [
-                'User-Agent' => 'okhttp/4.12.0',
-                'Accept' => 'application/json',
-            ],
-            baseUrl: $base,
+            new OpenOptions(
+                transport: $transport,
+                cookies: $provider,
+                headers: [
+                    'User-Agent' => 'okhttp/4.12.0',
+                    'Accept' => 'application/json',
+                ],
+                baseUrl: $base,
+            ),
         );
 
         $tokenResponse = $context->browse()->post(
@@ -324,5 +334,139 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
         );
         self::assertSame(200, $meResponse->status);
         self::assertSame('ok:fixture-access-token', $meResponse->content);
+    }
+
+    /**
+     * @return iterable<string, array{?ChromeLifecycle}>
+     */
+    public static function nonLongLivedLifecycles(): iterable
+    {
+        yield 'omitted' => [null];
+        yield 'ephemeral' => [ChromeLifecycle::Ephemeral];
+        yield 'named_persistent' => [ChromeLifecycle::NamedPersistent];
+    }
+
+    #[DataProvider('nonLongLivedLifecycles')]
+    public function testHeadfulTrueThrowsUnlessLongLived(?ChromeLifecycle $lifecycle): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('headful is only supported when Chrome lifecycle is long-lived.');
+
+        $this->browsingContextFactory->open(
+            ContextKey::fromString(
+                'headful-forbidden-' . ($lifecycle->value ?? 'omitted'),
+            ),
+            new OpenOptions(headful: true, lifecycle: $lifecycle),
+        );
+    }
+
+    public function testHeadfulTrueDoesNotThrowWhenLifecycleIsLongLived(): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('headful-long-lived'),
+            new OpenOptions(headful: true, lifecycle: ChromeLifecycle::LongLived),
+        );
+
+        self::assertSame('headful-long-lived', $context->key()->value);
+    }
+
+    /**
+     * @return iterable<string, array{OpenOptions}>
+     */
+    public static function nonLongLivedBrowseActOpens(): iterable
+    {
+        yield 'http_browser' => [new OpenOptions(transport: Transport::HttpBrowser)];
+        yield 'http_client' => [new OpenOptions(transport: Transport::HttpClient)];
+        yield 'ephemeral_chrome' => [new OpenOptions(transport: Transport::Chrome)];
+        yield 'named_persistent' => [new OpenOptions(
+            transport: Transport::Chrome,
+            lifecycle: ChromeLifecycle::NamedPersistent,
+        )];
+    }
+
+    #[DataProvider('nonLongLivedBrowseActOpens')]
+    public function testEvaluateThrowsUnlessLongLived(OpenOptions $options): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('evaluate-forbidden-' . uniqid('', true)),
+            $options,
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('evaluate is only supported when Chrome lifecycle is long-lived.');
+        $context->browse()->evaluate('function () { return 1; }');
+    }
+
+    #[DataProvider('nonLongLivedBrowseActOpens')]
+    public function testCdpSendThrowsUnlessLongLived(OpenOptions $options): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('cdp-forbidden-' . uniqid('', true)),
+            $options,
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('cdpSend is only supported when Chrome lifecycle is long-lived.');
+        $context->browse()->cdpSend('Browser.getVersion');
+    }
+
+    #[DataProvider('nonLongLivedBrowseActOpens')]
+    public function testKeyboardThrowsUnlessLongLived(OpenOptions $options): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('keyboard-forbidden-' . uniqid('', true)),
+            $options,
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('keyboard is only supported when Chrome lifecycle is long-lived.');
+        $context->browse()->keyboard('Backspace');
+    }
+
+    #[DataProvider('nonLongLivedBrowseActOpens')]
+    public function testWaitForNavigationThrowsUnlessLongLived(OpenOptions $options): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('wait-nav-forbidden-' . uniqid('', true)),
+            $options,
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('waitForNavigation is only supported when Chrome lifecycle is long-lived.');
+        $context->browse()->waitForNavigation();
+    }
+
+    #[DataProvider('nonLongLivedLifecycles')]
+    public function testWaitUntilDisconnectThrowsUnlessLongLived(?ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString(
+                'wait-disconnect-forbidden-' . ($lifecycle->value ?? 'omitted'),
+            ),
+            new OpenOptions(lifecycle: $lifecycle),
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            'waitUntilDisconnect is only supported when Chrome lifecycle is long-lived.',
+        );
+        $context->waitUntilDisconnect();
+    }
+
+    #[DataProvider('nonLongLivedLifecycles')]
+    public function testCloseIsNoOpUnlessLongLived(?ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString(
+                'close-noop-' . ($lifecycle->value ?? 'omitted'),
+            ),
+            new OpenOptions(lifecycle: $lifecycle),
+        );
+
+        $context->close();
+        $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/page');
+
+        self::assertSame(200, $response->status);
+        self::assertStringContainsString('<h1>fixture</h1>', $response->content);
     }
 }

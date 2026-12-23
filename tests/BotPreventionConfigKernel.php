@@ -49,8 +49,12 @@ final class BotPreventionConfigKernel extends BaseKernel
         ]);
 
         $cookieDir = $this->getProjectDir() . '/var/test/browsing-bot-' . uniqid('', true);
+        $identityDir = $this->getProjectDir() . '/var/test/identity-bot-' . uniqid('', true);
         $config = array_merge(
-            ['cookie_dir' => $cookieDir],
+            [
+                'cookie_dir' => $cookieDir,
+                'identity_dir' => $identityDir,
+            ],
             $this->browsingConfig,
         );
 
