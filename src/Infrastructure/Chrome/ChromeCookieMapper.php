@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Chrome;
+namespace Sabat24\Browsing\Infrastructure\Chrome;
 
 use HeadlessChromium\Cookies\Cookie as ChromeCookie;
-use sabat24\Browsing\Cookie;
+use Sabat24\Browsing\Cookie;
 
 final class ChromeCookieMapper
 {

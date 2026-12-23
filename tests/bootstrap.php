@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

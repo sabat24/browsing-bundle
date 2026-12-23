@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use sabat24\Browsing\Browse;
-use sabat24\Browsing\BrowsingContextFactory;
-use sabat24\Browsing\BrowsingContextFactoryInterface;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\Scrape;
-use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use Sabat24\Browsing\Browse;
+use Sabat24\Browsing\BrowsingContextFactory;
+use Sabat24\Browsing\BrowsingContextFactoryInterface;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\Scrape;
+use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[CoversClass(BrowsingContextFactory::class)]

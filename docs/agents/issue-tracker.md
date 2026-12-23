@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Issues and specs for this repo live as markdown files in `.scratch/`.
+Katalog `.scratch/` jest **gitignore’owany** i nie występuje w publicznym klonie GitHub. Lokalnie trzymaj tam specyfikacje i tickety; publiczne ustalenia trafiają do [`docs/decisions/changes/`](../decisions/changes/).
 
 ## Conventions
 

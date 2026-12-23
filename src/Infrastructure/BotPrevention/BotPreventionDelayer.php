@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\BotPrevention;
+namespace Sabat24\Browsing\Infrastructure\BotPrevention;
 
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 
 final readonly class BotPreventionDelayer
 {

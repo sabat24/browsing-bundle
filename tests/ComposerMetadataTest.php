@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;

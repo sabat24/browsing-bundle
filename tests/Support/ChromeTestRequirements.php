@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests\Support;
+namespace Sabat24\Browsing\Tests\Support;
 
-use sabat24\Browsing\Infrastructure\Chrome\ChromeBinaryResolver;
+use Sabat24\Browsing\Infrastructure\Chrome\ChromeBinaryResolver;
 use PHPUnit\Framework\TestCase;
 
 final class ChromeTestRequirements

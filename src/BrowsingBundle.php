@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing;
+namespace Sabat24\Browsing;
 
-use sabat24\Browsing\DependencyInjection\BrowsingExtension;
+use Sabat24\Browsing\DependencyInjection\BrowsingExtension;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use sabat24\Browsing\BrowsingContextFactory;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\Cookie;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
-use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
+use Sabat24\Browsing\BrowsingContextFactory;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\Cookie;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use Sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpKernel\KernelInterface;
 

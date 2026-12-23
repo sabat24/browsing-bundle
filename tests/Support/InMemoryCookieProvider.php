@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests\Support;
+namespace Sabat24\Browsing\Tests\Support;
 
-use sabat24\Browsing\Cookie;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Infrastructure\Http\DomainNameResolver;
+use Sabat24\Browsing\Cookie;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Infrastructure\Http\DomainNameResolver;
 
 final class InMemoryCookieProvider implements CookieProvider
 {

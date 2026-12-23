@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests\Support;
+namespace Sabat24\Browsing\Tests\Support;
 
-use sabat24\Browsing\IdentityProvider;
+use Sabat24\Browsing\IdentityProvider;
 
 final class InMemoryIdentityProvider implements IdentityProvider
 {

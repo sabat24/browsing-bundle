@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\ContextKey;
 
 #[CoversClass(ContextKey::class)]
 final class ContextKeyTest extends TestCase

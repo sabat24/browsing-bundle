@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Context;
+namespace Sabat24\Browsing\Infrastructure\Context;
 
-use sabat24\Browsing\ChromeLifecycle;
-use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
-use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
-use sabat24\Browsing\Infrastructure\Http\UrlResolver;
-use sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
-use sabat24\Browsing\Response;
-use sabat24\Browsing\Scrape;
+use Sabat24\Browsing\ChromeLifecycle;
+use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use Sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Http\UrlResolver;
+use Sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
+use Sabat24\Browsing\Response;
+use Sabat24\Browsing\Scrape;
 
 final readonly class ChromeScrape implements Scrape
 {

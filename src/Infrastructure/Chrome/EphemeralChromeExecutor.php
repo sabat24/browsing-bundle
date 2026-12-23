@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Chrome;
+namespace Sabat24\Browsing\Infrastructure\Chrome;
 
-use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Response;
+use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Response;
 use HeadlessChromium\BrowserFactory;
 use HeadlessChromium\Communication\Message;
 use HeadlessChromium\Page;

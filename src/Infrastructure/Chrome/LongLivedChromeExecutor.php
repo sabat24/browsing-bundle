@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Chrome;
+namespace Sabat24\Browsing\Infrastructure\Chrome;
 
 use HeadlessChromium\Browser;
 use HeadlessChromium\BrowserFactory;
 use HeadlessChromium\Communication\Message;
 use HeadlessChromium\Page;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Response;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Response;
 
 final class LongLivedChromeExecutor
 {
