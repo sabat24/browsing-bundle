@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests\Fixture;
+namespace Sabat24\Browsing\Tests\Fixture;
 
 final class HttpFixtureServer
 {

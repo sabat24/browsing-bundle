@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
-use sabat24\Browsing\BrowsingBundle;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
+use Sabat24\Browsing\BrowsingBundle;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;

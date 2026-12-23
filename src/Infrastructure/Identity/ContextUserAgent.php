@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Identity;
+namespace Sabat24\Browsing\Infrastructure\Identity;
 
-use sabat24\Browsing\IdentityProvider;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\IdentityProvider;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 
 final readonly class ContextUserAgent
 {

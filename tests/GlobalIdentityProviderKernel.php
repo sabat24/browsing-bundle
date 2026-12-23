@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
-use sabat24\Browsing\BrowsingBundle;
-use sabat24\Browsing\IdentityProvider;
-use sabat24\Browsing\Tests\Support\InMemoryIdentityProvider;
+use Sabat24\Browsing\BrowsingBundle;
+use Sabat24\Browsing\IdentityProvider;
+use Sabat24\Browsing\Tests\Support\InMemoryIdentityProvider;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;

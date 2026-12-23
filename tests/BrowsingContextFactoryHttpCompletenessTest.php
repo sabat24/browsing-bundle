@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use sabat24\Browsing\BrowsingContextFactory;
-use sabat24\Browsing\ChromeLifecycle;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\OpenOptions;
-use sabat24\Browsing\Request;
-use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
-use sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
-use sabat24\Browsing\Transport;
+use Sabat24\Browsing\BrowsingContextFactory;
+use Sabat24\Browsing\ChromeLifecycle;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\OpenOptions;
+use Sabat24\Browsing\Request;
+use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use Sabat24\Browsing\Tests\Support\InMemoryCookieProvider;
+use Sabat24\Browsing\Transport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
@@ -245,7 +245,7 @@ final class BrowsingContextFactoryHttpCompletenessTest extends KernelTestCase
     public function testCookiesOptionOnOpenUsesCustomProvider(): void
     {
         $provider = new InMemoryCookieProvider();
-        $cookie = new \sabat24\Browsing\Cookie(
+        $cookie = new \Sabat24\Browsing\Cookie(
             'fixture_context',
             'from-memory',
             new \DateTimeImmutable('+1 hour'),

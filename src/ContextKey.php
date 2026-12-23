@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing;
+namespace Sabat24\Browsing;
 
 final readonly class ContextKey
 {

@@ -34,12 +34,12 @@
     },
     "autoload": {
         "psr-4": {
-            "sabat24\\Browsing\\": "src/"
+            "Sabat24\\Browsing\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "sabat24\\Browsing\\Tests\\": "tests/"
+            "Sabat24\\Browsing\\Tests\\": "tests/"
         }
     },
     "config": {

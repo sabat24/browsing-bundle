@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Config;
+namespace Sabat24\Browsing\Infrastructure\Config;
 
 final readonly class BrowsingSettings
 {

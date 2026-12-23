@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing;
+namespace Sabat24\Browsing;
 
-use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
-use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
-use sabat24\Browsing\Infrastructure\Chrome\LongLivedChromeExecutor;
-use sabat24\Browsing\Infrastructure\Chrome\NamedPersistentChromeExecutor;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Infrastructure\Context\HttpBrowsingContext;
+use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use Sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Chrome\LongLivedChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Chrome\NamedPersistentChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Infrastructure\Context\HttpBrowsingContext;
 
 final readonly class BrowsingContextFactory implements BrowsingContextFactoryInterface
 {

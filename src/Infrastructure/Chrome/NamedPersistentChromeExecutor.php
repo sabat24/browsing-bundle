@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Chrome;
+namespace Sabat24\Browsing\Infrastructure\Chrome;
 
 use HeadlessChromium\BrowserFactory;
 use HeadlessChromium\Communication\Message;
@@ -10,13 +10,13 @@ use HeadlessChromium\Cookies\Cookie as ChromeCookie;
 use HeadlessChromium\Cookies\CookiesCollection;
 use HeadlessChromium\Page;
 use HeadlessChromium\PageUtils\ResponseWaiter;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\Cookie;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Infrastructure\Http\UrlResolver;
-use sabat24\Browsing\Response;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\Cookie;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Infrastructure\Http\UrlResolver;
+use Sabat24\Browsing\Response;
 
 final readonly class NamedPersistentChromeExecutor
 {

@@ -5,7 +5,7 @@
          colors="true"
          cacheDirectory=".phpunit.cache">
     <php>
-        <env name="KERNEL_CLASS" value="sabat24\Browsing\Tests\Kernel"/>
+        <env name="KERNEL_CLASS" value="Sabat24\Browsing\Tests\Kernel"/>
     </php>
     <testsuites>
         <testsuite name="Browsing Bundle">

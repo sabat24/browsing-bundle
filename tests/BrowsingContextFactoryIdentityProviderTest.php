@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use sabat24\Browsing\BrowsingContextFactory;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\FilesystemIdentityProvider;
-use sabat24\Browsing\OpenOptions;
-use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
-use sabat24\Browsing\Tests\Support\InMemoryIdentityProvider;
-use sabat24\Browsing\Transport;
+use Sabat24\Browsing\BrowsingContextFactory;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\FilesystemIdentityProvider;
+use Sabat24\Browsing\OpenOptions;
+use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use Sabat24\Browsing\Tests\Support\InMemoryIdentityProvider;
+use Sabat24\Browsing\Transport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[CoversClass(BrowsingContextFactory::class)]

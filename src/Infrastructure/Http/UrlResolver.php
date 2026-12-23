@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Http;
+namespace Sabat24\Browsing\Infrastructure\Http;
 
 final class UrlResolver
 {

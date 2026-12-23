@@ -1,12 +1,14 @@
 # Browsing (`sabat24/browsing-bundle`)
 
-Symfony bundle for site browsing (BrowsingContext, cookies, transports, generic reads). Site parsers stay in consuming apps. MIT. Namespace `sabat24\Browsing\`.
+Symfony bundle for site browsing (BrowsingContext, cookies, transports, generic reads). Site parsers stay in consuming apps. MIT. Namespace `Sabat24\Browsing\`.
 
 Chrome transport and network-body capture require the optional Composer package `chrome-php/chrome` (`composer require chrome-php/chrome`). Composer prints a `suggest` message after install. Point the browser binary with the `CHROME_PATH` environment variable in consuming applications (Docker images often use `/usr/bin/chromium`), or set `browsing.chrome.binary` in YAML. There is no Flex recipe; Flex registers the bundle from `type: symfony-bundle`.
 
 ## Publishing
 
-Public GitHub and Packagist submit are deferred until **1.0.0**. Until then this checkout is the package home (local path may be `symfony/crawler`). The first published tag will be `0.1.0` (or consumption moves straight to `1.0.0` if you publish only at that milestone — see versioning below).
+**0.1.0** is on [GitHub](https://github.com/sabat24/browsing-bundle) and [Packagist](https://packagist.org/packages/sabat24/browsing-bundle). Install with `composer require sabat24/browsing-bundle:^0.1`. This checkout may still live at `symfony/crawler` on your machine; the public repo is `sabat24/browsing-bundle`.
+
+Register `Sabat24\Browsing\BrowsingBundle` in the app’s `config/bundles.php` by hand (no Flex recipe). Override defaults in `config/packages/browsing.yaml` only when needed (see Configuration below).
 
 ## Versioning
 
@@ -21,11 +23,11 @@ Each consuming app should require `^0.y` and bump when it wants a new minor line
 
 ## Local development (consuming apps)
 
-Until Packagist, a cut-over app commits `require` `^0.1` and a path repository at `/opt/browsing-bundle` (`symlink: true`, `options.versions` `0.1.0`). A gitignored Compose override bind-mounts this checkout there. `composer update sabat24/browsing-bundle` symlinks `vendor/` at the checkout. Lock records a path dist. Details: [`.scratch/crawler-spec/research/local-bundle-consumption.md`](.scratch/crawler-spec/research/local-bundle-consumption.md). Flights wiring is issue 16; issue 15 adds the `require` and the path repository together.
+**Default:** `composer require sabat24/browsing-bundle:^0.1` resolves from Packagist. Committed `composer.json` / `composer.lock` use a normal dist install; CI and production need no path repository and no Compose override for browsing.
 
-After the Packagist tag: delete the path repository, `composer update` from Packagist, commit lock. Local edits in one app are an optional gitignored volume over `vendor/sabat24/browsing-bundle`. Other apps keep their `^0.y` pins.
+**Editing this bundle from one app** (optional): run `composer install` in that app’s container first so `vendor/sabat24/browsing-bundle` exists, then merge the app’s `docker-compose.override.browsing-bundle.yml.dist` into gitignored `docker-compose.override.yml` to bind-mount your checkout over `/var/www/vendor/sabat24/browsing-bundle`. Recreate the container (`make up`). Other apps keep Packagist pins. Do not reintroduce a Composer path repository or PHP overlay hooks — see [`.scratch/crawler-spec/research/local-bundle-consumption.md`](.scratch/crawler-spec/research/local-bundle-consumption.md).
 
-There were symlink created `sudo ln -s /home/sabat/projects/symfony/crawler /opt/browsing-bundle` to allow host and PhpStorm to find these files. Remove symlink after publishing.
+Per-app steps: see each consumer’s `AGENTS.md` (flights, typy, luxmed, logistic/php, translator).
 
 
 

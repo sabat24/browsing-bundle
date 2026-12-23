@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Cookie;
+namespace Sabat24\Browsing\Infrastructure\Cookie;
 
-use sabat24\Browsing\Cookie;
+use Sabat24\Browsing\Cookie;
 use Symfony\Component\BrowserKit\Cookie as BrowserKitCookie;
 
 final class CookieMapper

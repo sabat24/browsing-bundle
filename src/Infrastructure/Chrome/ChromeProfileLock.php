@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Chrome;
+namespace Sabat24\Browsing\Infrastructure\Chrome;
 
 final class ChromeProfileLock
 {

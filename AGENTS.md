@@ -1,6 +1,6 @@
 # Browsing
 
-Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: BrowsingContext, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a context. Site parsers stay in consuming apps. PHP namespace: `sabat24\Browsing\`.
+Reusable Symfony bundle (`sabat24/browsing-bundle`) for site browsing: BrowsingContext, cookies, transports (HttpClient, HttpBrowser, Chrome), and generic reads from a context. Site parsers stay in consuming apps. PHP namespace: `Sabat24\Browsing\`.
 
 This repo is the package home. v1 product: [`.scratch/crawler-spec/spec.md`](.scratch/crawler-spec/spec.md). Luxmed cutover: [`.scratch/luxmed-cutover/spec.md`](.scratch/luxmed-cutover/spec.md).
 
@@ -40,4 +40,8 @@ Terms: [`GLOSSARY.md`](GLOSSARY.md). Standing architecture: [`docs/adr/`](docs/a
 
 ## Consumers
 
-flights, typy, luxmed, logistic/php, translator. Flights, luxmed, and typy have cut over. Next is logistic and translator implementation ([`.scratch/logistic-translator-cutover/spec.md`](.scratch/logistic-translator-cutover/spec.md)).
+flights, typy, luxmed, logistic/php, translator — all on Packagist `sabat24/browsing-bundle` `^0.1` with hand-registered `BrowsingBundle` and app-specific `config/packages/browsing.yaml`.
+
+**Consuming apps:** require from Packagist; optional local bundle edits use a vendor bind-mount documented in each app’s `AGENTS.md` and `docker-compose.override.browsing-bundle.yml.dist` (not a path repository).
+
+Cutover history: [`.scratch/logistic-translator-cutover/spec.md`](.scratch/logistic-translator-cutover/spec.md).

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\DependencyInjection;
+namespace Sabat24\Browsing\DependencyInjection;
 
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;

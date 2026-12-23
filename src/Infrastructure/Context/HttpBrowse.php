@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Context;
+namespace Sabat24\Browsing\Infrastructure\Context;
 
-use sabat24\Browsing\Browse;
-use sabat24\Browsing\ChromeLifecycle;
-use sabat24\Browsing\ContextKey;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
-use sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
-use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
-use sabat24\Browsing\Infrastructure\Chrome\LongLivedChromeExecutor;
-use sabat24\Browsing\Infrastructure\Chrome\NamedPersistentChromeExecutor;
-use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use sabat24\Browsing\Infrastructure\Http\ContextCookieSynchronizer;
-use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
-use sabat24\Browsing\Infrastructure\Http\UrlQueryBuilder;
-use sabat24\Browsing\Infrastructure\Http\UrlResolver;
-use sabat24\Browsing\Request;
-use sabat24\Browsing\Response;
-use sabat24\Browsing\Transport;
+use Sabat24\Browsing\Browse;
+use Sabat24\Browsing\ChromeLifecycle;
+use Sabat24\Browsing\ContextKey;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use Sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
+use Sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Chrome\LongLivedChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Chrome\NamedPersistentChromeExecutor;
+use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
+use Sabat24\Browsing\Infrastructure\Http\ContextCookieSynchronizer;
+use Sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
+use Sabat24\Browsing\Infrastructure\Http\UrlQueryBuilder;
+use Sabat24\Browsing\Infrastructure\Http\UrlResolver;
+use Sabat24\Browsing\Request;
+use Sabat24\Browsing\Response;
+use Sabat24\Browsing\Transport;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\HttpBrowser;
 use Symfony\Contracts\HttpClient\HttpClientInterface;

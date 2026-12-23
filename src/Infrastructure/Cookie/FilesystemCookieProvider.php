@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Infrastructure\Cookie;
+namespace Sabat24\Browsing\Infrastructure\Cookie;
 
-use sabat24\Browsing\Cookie;
-use sabat24\Browsing\CookieProvider;
-use sabat24\Browsing\Infrastructure\Http\DomainNameResolver;
+use Sabat24\Browsing\Cookie;
+use Sabat24\Browsing\CookieProvider;
+use Sabat24\Browsing\Infrastructure\Http\DomainNameResolver;
 
 final readonly class FilesystemCookieProvider implements CookieProvider
 {

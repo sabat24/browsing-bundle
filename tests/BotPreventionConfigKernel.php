@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace sabat24\Browsing\Tests;
+namespace Sabat24\Browsing\Tests;
 
-use sabat24\Browsing\BrowsingBundle;
-use sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
-use sabat24\Browsing\Tests\Support\RecordingMillisecondsSleeper;
+use Sabat24\Browsing\BrowsingBundle;
+use Sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
+use Sabat24\Browsing\Tests\Support\RecordingMillisecondsSleeper;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;
@@ -62,8 +62,10 @@ final class BotPreventionConfigKernel extends BaseKernel
         $container->setParameter('kernel.project_dir', $this->getProjectDir());
 
         if ($this->recordingSleeper) {
-            $container->register(RecordingMillisecondsSleeper::class)->setAutowired(false)->setPublic(true);
-            $container->setAlias(MillisecondsSleeper::class, RecordingMillisecondsSleeper::class)->setPublic(true);
+            $container
+                ->register(MillisecondsSleeper::class, RecordingMillisecondsSleeper::class)
+                ->setAutowired(false)
+                ->setPublic(true);
         }
     }
 
