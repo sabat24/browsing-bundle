@@ -35,8 +35,14 @@ final class Kernel extends BaseKernel
         ]);
 
         $cookieDir = $this->getProjectDir() . '/var/test/browsing-' . uniqid('', true);
+        $identityDir = $this->getProjectDir() . '/var/test/identity-' . uniqid('', true);
+        $profilesDir = $this->getProjectDir() . '/var/test/chrome-' . uniqid('', true);
         $container->loadFromExtension('browsing', [
             'cookie_dir' => $cookieDir,
+            'identity_dir' => $identityDir,
+            'chrome' => [
+                'profiles_dir' => $profilesDir,
+            ],
         ]);
 
         $container->setParameter('kernel.project_dir', $this->getProjectDir());

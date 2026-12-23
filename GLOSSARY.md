@@ -9,8 +9,16 @@ The product and its one bounded context. Driving a site as a BrowsingContext: na
 _Avoid_: Crawler (as the published product name), SiteSession, spider, two-context split of Crawler vs Scraper, site driver
 
 **BrowsingContext**:
-An isolated browsing identity, always opened by a ContextKey: cookies, optional headers, optional base URL, cookie and identity ports, default transport, Bot prevention, Chrome lifecycle. Apps may use a user id as that key; the bundle has no User. BrowsingContext is a feature of Browsing, not the product.
+An isolated browsing identity, always opened by a ContextKey: cookies, optional headers, optional base URL, Cookie provider, Identity provider, default transport, Bot prevention, Chrome lifecycle. Apps may use a user id as that key; the bundle has no User. BrowsingContext is a feature of Browsing, not the product.
 _Avoid_: Session (as the aggregate), SiteSession, User, account, login, client (as the aggregate)
+
+**Close**:
+A BrowsingContext operation that tears down long-lived Chrome. Ephemeral and named persistent are already closed after the request.
+_Avoid_: clear (that is the Cookie provider)
+
+**Wait-until-disconnect**:
+A BrowsingContext operation that waits until long-lived Chrome is no longer connected.
+_Avoid_: waitUntilClosed, captcha recovery as a bundle product
 
 **ContextKey**:
 The non-empty string that identifies a BrowsingContext.
@@ -28,7 +36,15 @@ How a BrowsingContext holds Chrome: ephemeral (throwaway profile), named persist
 _Avoid_: user-data-dir as the product concept
 
 **Browse façade**:
-BrowsingContext operations that change browsing state: get/post, click, type, keyboard, wait-for-navigation.
+BrowsingContext operations that change browsing state: get/post, evaluate, CDP send, click, type, keyboard, wait-for-navigation.
+
+**Evaluate**:
+A Browse façade operation that runs page JavaScript in the BrowsingContext and returns a value.
+_Avoid_: callFunction, executeScript, Page handle
+
+**CDP send**:
+A Browse façade operation that sends a Chrome DevTools Protocol method in the BrowsingContext and returns a value.
+_Avoid_: grantPermissions as a product, Page handle, chrome-php Message
 
 **Scrape façade**:
 BrowsingContext operations that read current browsing state: CSS/XPath, wait-for-selector, network-body capture.
@@ -44,9 +60,9 @@ App-owned mapping from fetched HTML or JSON onto that app's domain objects. Out 
 **Cookie provider**:
 A port that persists a BrowsingContext's cookies. Filesystem is the default; an app may bind another store, globally or for one BrowsingContext.
 
-**Identity port**:
-A port that persists BrowsingContext identity besides cookies, such as a stable user agent. Optional; the bundle has no User.
-_Avoid_: User, fingerprint
+**Identity provider**:
+A port that persists a BrowsingContext's user agent. Optional; omit means no identity. The bundle has no User.
+_Avoid_: IdentityPort, Identity port, User, fingerprint, session identity
 
 **Bot prevention**:
 A BrowsingContext policy that spaces and humanizes browsing so a site treats the BrowsingContext as a person. Apps configure it or replace it.

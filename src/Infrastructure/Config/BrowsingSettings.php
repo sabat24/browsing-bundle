@@ -23,6 +23,7 @@ final readonly class BrowsingSettings
         private ?string $chromeBinary,
         private bool $chromeHeadless,
         private int $chromeTimeoutMs,
+        private string $chromeProfilesDir,
     ) {
     }
 
@@ -82,6 +83,11 @@ final readonly class BrowsingSettings
     public function chromeTimeoutMs(): int
     {
         return $this->chromeTimeoutMs;
+    }
+
+    public function chromeProfilesDir(): string
+    {
+        return $this->chromeProfilesDir;
     }
 
     public function randomDelayMs(): int

@@ -52,7 +52,7 @@ Locked: [spec.md](spec.md) (`Status: ready-for-agent`). **Browsing** (`sabat24/b
 
 ## Not yet specified
 
-- Typy: [typy cutover](../typy-cutover/map.md) / [spec](../typy-cutover/spec.md). Logistic and translator remain later; they copy the standing path. Luxmed: [luxmed cutover](../luxmed-cutover/map.md).
+- Typy: [typy cutover](../typy-cutover/map.md) / [spec](../typy-cutover/spec.md). Luxmed: [luxmed cutover](../luxmed-cutover/map.md). Logistic and translator: [logistic-translator-cutover](../logistic-translator-cutover/map.md).
 
 ## Out of scope
 

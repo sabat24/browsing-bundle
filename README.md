@@ -25,9 +25,13 @@ Until Packagist, a cut-over app commits `require` `^0.1` and a path repository a
 
 After the Packagist tag: delete the path repository, `composer update` from Packagist, commit lock. Local edits in one app are an optional gitignored volume over `vendor/sabat24/browsing-bundle`. Other apps keep their `^0.y` pins.
 
+There were symlink created `sudo ln -s /home/sabat/projects/symfony/crawler /opt/browsing-bundle` to allow host and PhpStorm to find these files. Remove symlink after publishing.
+
+
+
 ## Configuration (optional)
 
-Extension defaults are enough to boot (no `config/packages/browsing.yaml` required): filesystem cookies under `var/browsing`, Bot prevention delay and Chrome cooldown at `0`, HTTP timeout `30`, and Chrome via `CHROME_PATH`.
+Extension defaults are enough to boot (no `config/packages/browsing.yaml` required): filesystem cookies under `var/browsing`, named-persistent Chrome profiles under `var/browsing/chrome/{ContextKey}`, Bot prevention delay and Chrome cooldown at `0`, HTTP timeout `30`, and Chrome via `CHROME_PATH`.
 
 Override when you need production pacing or different HTTP options:
 
@@ -50,6 +54,7 @@ browsing:
         binary: null
         headless: true
         timeout_ms: 30000
+        profiles_dir: '%kernel.project_dir%/var/browsing/chrome'
 ```
 
 ## Quality (this repo)

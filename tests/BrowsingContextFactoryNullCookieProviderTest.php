@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use sabat24\Browsing\BrowsingContextFactory;
+use sabat24\Browsing\ChromeLifecycle;
 use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\NullCookieProvider;
+use sabat24\Browsing\OpenOptions;
 use sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
+use sabat24\Browsing\Tests\Support\ChromeTestRequirements;
 use sabat24\Browsing\Transport;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -29,8 +33,10 @@ final class BrowsingContextFactoryNullCookieProviderTest extends KernelTestCase
     {
         $context = $this->browsingContextFactory->open(
             ContextKey::fromString('null-cookie-get-page'),
-            transport: Transport::HttpClient,
-            cookies: new NullCookieProvider(),
+            new OpenOptions(
+                transport: Transport::HttpClient,
+                cookies: new NullCookieProvider(),
+            ),
         );
         $url = HttpFixtureServer::baseUrl() . '/page';
 
@@ -49,8 +55,10 @@ final class BrowsingContextFactoryNullCookieProviderTest extends KernelTestCase
 
         $nullContext = $this->browsingContextFactory->open(
             $key,
-            transport: Transport::HttpClient,
-            cookies: new NullCookieProvider(),
+            new OpenOptions(
+                transport: Transport::HttpClient,
+                cookies: new NullCookieProvider(),
+            ),
         );
         $setResponse = $nullContext->browse()->get($setUrl);
         self::assertSame(200, $setResponse->status);
@@ -60,5 +68,30 @@ final class BrowsingContextFactoryNullCookieProviderTest extends KernelTestCase
 
         self::assertSame(200, $echoResponse->status);
         self::assertSame('', $echoResponse->content);
+    }
+
+    #[Group('chrome')]
+    public function testNamedPersistentChromeWithNullCookieProviderDoesNotPersistCookies(): void
+    {
+        ChromeTestRequirements::requireChromeOrSkip($this);
+
+        $key = ContextKey::fromString('null-cookie-named-persistent-' . uniqid('', true));
+        $base = HttpFixtureServer::baseUrl();
+        $context = $this->browsingContextFactory->open(
+            $key,
+            new OpenOptions(
+                transport: Transport::Chrome,
+                cookies: new NullCookieProvider(),
+                lifecycle: ChromeLifecycle::NamedPersistent,
+            ),
+        );
+
+        $context->browse()->get($base . '/set-cookie');
+        $chromeEcho = $context->browse()->get($base . '/echo-cookie');
+        self::assertStringNotContainsString('persisted-value', $chromeEcho->content);
+
+        $filesystemContext = $this->browsingContextFactory->open($key);
+        $httpEcho = $filesystemContext->browse()->get($base . '/echo-cookie');
+        self::assertSame('', $httpEcho->content);
     }
 }

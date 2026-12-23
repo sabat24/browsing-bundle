@@ -332,7 +332,7 @@ Indexed after issues 09–16. Flights cutover rows 65–73 covered by issue 15 (
 - Implementing CSS/XPath, wait-for-selector, click, type, keyboard, clipboard, named persistent Chrome, long-lived/headful Chrome, Chrome cookie sync, Chrome POST, identity port, `saveSession`, `clearAllCookies`, or a Bot-prevention strategy port.
 - Site parsers and site drivers (Wizzair timetable mapping, Ceneo remaining-offers regex, Luxmed portal JSON, Google Translate job pipeline, Flashscore HTML/feeds).
 - Messenger, scrape planning, alert orchestration, daily budget, shuffle, retry backoff.
-- Cutover playbooks for logistic and translator (later efforts; they copy the flights path repository plus Compose volume). Luxmed: [luxmed-cutover/spec.md](../luxmed-cutover/spec.md). Typy: [typy-cutover/spec.md](../typy-cutover/spec.md).
+- Cutover playbooks for logistic and translator (later effort: [logistic-translator-cutover/spec.md](../logistic-translator-cutover/spec.md)). Luxmed: [luxmed-cutover/spec.md](../luxmed-cutover/spec.md). Typy: [typy-cutover/spec.md](../typy-cutover/spec.md).
 - Extracting cook-it DDD or live-grid as packages.
 - A Flex recipe (`symfony/recipes`, `recipes-contrib`, or a private endpoint).
 - Cataloguing which PHP types and bundle config keys freeze at 1.0.
@@ -342,6 +342,6 @@ Indexed after issues 09–16. Flights cutover rows 65–73 covered by issue 15 (
 ## Further Notes
 
 - Language: `GLOSSARY.md`. Architecture: ADR 0001 (one context, browse/scrape façades), ADR 0002 (package identity), and ADR 0003 (BrowsingContext is the aggregate, not Session). Use those terms in code and docs; do not resurrect Crawler as the product name, Scrapper as a second bounded context, or User as a BrowsingContext.
-- Consumers that constrained v1: flights, typy, luxmed, logistic/php, translator. First cutover is whole flights (HTTP Crawler plus Airline Chrome capture). Luxmed cutover: [luxmed-cutover/spec.md](../luxmed-cutover/spec.md). Typy cutover: [typy-cutover/spec.md](../typy-cutover/spec.md). logistic and translator stay later efforts; their production needs are why later capabilities are named rather than silently omitted.
+- Consumers that constrained v1: flights, typy, luxmed, logistic/php, translator. First cutover is whole flights (HTTP Crawler plus Airline Chrome capture). Luxmed cutover: [luxmed-cutover/spec.md](../luxmed-cutover/spec.md). Typy cutover: [typy-cutover/spec.md](../typy-cutover/spec.md). Later Chrome lifecycle, Identity provider, Browse acts, and `OpenOptions`: [logistic-translator-cutover/spec.md](../logistic-translator-cutover/spec.md).
 - The prototype under `.scratch/crawler-spec/prototype/` is throwaway. Signatures above are the locked v1 surface; the HTML clickable model lags and is not a source of truth.
 - This repo is the package home. PHP is written from this spec; the wayfinder map’s job was to lock these decisions.

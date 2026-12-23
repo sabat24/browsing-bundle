@@ -13,4 +13,8 @@ interface BrowsingContext
     public function scrape(): Scrape;
 
     public function clear(?string $domain = null): void;
+
+    public function waitUntilDisconnect(): void;
+
+    public function close(): void;
 }

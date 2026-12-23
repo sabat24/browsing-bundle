@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace sabat24\Browsing\Infrastructure\Context;
 
+use sabat24\Browsing\ChromeLifecycle;
 use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
 use sabat24\Browsing\Infrastructure\Http\UrlResolver;
+use sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
 use sabat24\Browsing\Response;
 use sabat24\Browsing\Scrape;
 
@@ -16,6 +18,8 @@ final readonly class ChromeScrape implements Scrape
         private ?string $baseUrl,
         private BotPreventionDelayer $delayer,
         private EphemeralChromeExecutor $chromeExecutor,
+        private ChromeLifecycle $lifecycle,
+        private ContextUserAgent $contextUserAgent,
     ) {
     }
 
@@ -24,9 +28,19 @@ final readonly class ChromeScrape implements Scrape
         callable $keep,
         ?string $userAgent = null,
     ): Response {
+        if ($this->lifecycle !== ChromeLifecycle::Ephemeral) {
+            throw new \InvalidArgumentException(
+                'captureNetwork is only supported when Chrome lifecycle is ephemeral.',
+            );
+        }
+
         $this->delayer->delayBeforeRequest();
         $resolvedUrl = UrlResolver::resolve($url, $this->baseUrl);
 
-        return $this->chromeExecutor->captureNetwork($resolvedUrl, $keep, $userAgent);
+        return $this->chromeExecutor->captureNetwork(
+            $resolvedUrl,
+            $keep,
+            $this->contextUserAgent->resolve($userAgent),
+        );
     }
 }

@@ -37,8 +37,10 @@ final class GlobalCookieProviderKernel extends BaseKernel
         ]);
 
         $cookieDir = $this->getProjectDir() . '/var/test/browsing-global-' . uniqid('', true);
+        $identityDir = $this->getProjectDir() . '/var/test/identity-global-' . uniqid('', true);
         $container->loadFromExtension('browsing', [
             'cookie_dir' => $cookieDir,
+            'identity_dir' => $identityDir,
         ]);
 
         $container->setParameter('kernel.project_dir', $this->getProjectDir());

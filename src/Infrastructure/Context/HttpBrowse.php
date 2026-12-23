@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace sabat24\Browsing\Infrastructure\Context;
 
 use sabat24\Browsing\Browse;
+use sabat24\Browsing\ChromeLifecycle;
 use sabat24\Browsing\ContextKey;
 use sabat24\Browsing\CookieProvider;
 use sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
+use sabat24\Browsing\Infrastructure\Identity\ContextUserAgent;
 use sabat24\Browsing\Infrastructure\Chrome\EphemeralChromeExecutor;
+use sabat24\Browsing\Infrastructure\Chrome\LongLivedChromeExecutor;
+use sabat24\Browsing\Infrastructure\Chrome\NamedPersistentChromeExecutor;
 use sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
 use sabat24\Browsing\Infrastructure\Http\ContextCookieSynchronizer;
 use sabat24\Browsing\Infrastructure\Http\HttpHeaderServerParameters;
@@ -38,10 +42,15 @@ final readonly class HttpBrowse implements Browse
         private ContextCookieSynchronizer $cookieSynchronizer,
         private BotPreventionDelayer $delayer,
         private EphemeralChromeExecutor $chromeExecutor,
+        private NamedPersistentChromeExecutor $namedPersistentChromeExecutor,
+        private LongLivedChromeExecutor $longLivedChromeExecutor,
+        private ChromeLifecycle $lifecycle,
+        private bool $headful,
         private BrowsingSettings $settings,
         private mixed $browserFactory,
         private mixed $httpClientFactory,
         private mixed $httpClientCookieJarFactory,
+        private ContextUserAgent $contextUserAgent,
     ) {
     }
 
@@ -91,6 +100,70 @@ final readonly class HttpBrowse implements Browse
         };
     }
 
+    /**
+     * @param list<mixed> $arguments
+     */
+    public function evaluate(string $script, array $arguments = []): mixed
+    {
+        $this->assertLongLivedBrowseAct('evaluate');
+
+        return $this->longLivedChromeExecutor->evaluate(
+            $this->key,
+            $this->contextUserAgent->resolve(null),
+            $this->headful,
+            $script,
+            $arguments,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function cdpSend(string $method, array $params = []): mixed
+    {
+        $this->assertLongLivedBrowseAct('cdpSend');
+
+        return $this->longLivedChromeExecutor->cdpSend(
+            $this->key,
+            $this->contextUserAgent->resolve(null),
+            $this->headful,
+            $method,
+            $params,
+        );
+    }
+
+    public function keyboard(string $keys): void
+    {
+        $this->assertLongLivedBrowseAct('keyboard');
+
+        $this->longLivedChromeExecutor->keyboard(
+            $this->key,
+            $this->contextUserAgent->resolve(null),
+            $this->headful,
+            $keys,
+        );
+    }
+
+    public function waitForNavigation(): void
+    {
+        $this->assertLongLivedBrowseAct('waitForNavigation');
+
+        $this->longLivedChromeExecutor->waitForNavigation(
+            $this->key,
+            $this->contextUserAgent->resolve(null),
+            $this->headful,
+        );
+    }
+
+    private function assertLongLivedBrowseAct(string $act): void
+    {
+        if ($this->lifecycle !== ChromeLifecycle::LongLived) {
+            throw new \InvalidArgumentException(
+                $act . ' is only supported when Chrome lifecycle is long-lived.',
+            );
+        }
+    }
+
     private function executeWithChrome(Request $request, ?string $userAgent): Response
     {
         if (strtoupper($request->method) !== 'GET') {
@@ -99,8 +172,27 @@ final readonly class HttpBrowse implements Browse
 
         $resolvedUrl = UrlResolver::resolve($request->url, $this->baseUrl);
         $requestUrl = UrlQueryBuilder::buildUrlWithQueryParams($resolvedUrl, $request->query);
+        $launchUserAgent = $this->contextUserAgent->resolve($userAgent);
 
-        return $this->chromeExecutor->getPage($requestUrl, $userAgent);
+        if ($this->lifecycle === ChromeLifecycle::NamedPersistent) {
+            return $this->namedPersistentChromeExecutor->getPage(
+                $this->key,
+                $this->cookieProvider,
+                $requestUrl,
+                $launchUserAgent,
+            );
+        }
+
+        if ($this->lifecycle === ChromeLifecycle::LongLived) {
+            return $this->longLivedChromeExecutor->getPage(
+                $this->key,
+                $requestUrl,
+                $launchUserAgent,
+                $this->headful,
+            );
+        }
+
+        return $this->chromeExecutor->getPage($requestUrl, $launchUserAgent);
     }
 
     private function executeWithHttpBrowser(Request $request): Response
@@ -117,7 +209,9 @@ final readonly class HttpBrowse implements Browse
             $browser->getCookieJar(),
         );
 
-        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders);
+        $mergedHeaders = $this->contextUserAgent->applyToHeaders($mergedHeaders);
+        $mergedHeaders = array_merge($mergedHeaders, $request->headers);
 
         $browser->request(
             strtoupper($request->method),
@@ -157,7 +251,9 @@ final readonly class HttpBrowse implements Browse
 
         $this->cookieSynchronizer->restore($this->cookieProvider, $this->key->value, $domain, $jar);
 
-        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders, $request->headers);
+        $mergedHeaders = array_merge($this->settings->httpHeaders(), $this->contextHeaders);
+        $mergedHeaders = $this->contextUserAgent->applyToHeaders($mergedHeaders);
+        $mergedHeaders = array_merge($mergedHeaders, $request->headers);
         $mergedHeaders = $this->applyCookieHeader($jar, $requestUrl, $mergedHeaders);
 
         $options = [
