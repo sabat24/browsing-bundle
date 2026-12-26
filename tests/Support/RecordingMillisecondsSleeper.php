@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sabat24\Browsing\Tests\Support;
 
-use Sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
+use Sabat24\Browsing\Infrastructure\BotPrevention\Sleeper;
 
-final class RecordingMillisecondsSleeper extends MillisecondsSleeper
+final class RecordingMillisecondsSleeper implements Sleeper
 {
     /** @var list<int> */
     public array $recorded = [];
@@ -14,7 +14,5 @@ final class RecordingMillisecondsSleeper extends MillisecondsSleeper
     public function sleep(int $milliseconds): void
     {
         $this->recorded[] = $milliseconds;
-
-        parent::sleep($milliseconds);
     }
 }

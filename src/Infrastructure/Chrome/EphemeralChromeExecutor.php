@@ -51,13 +51,16 @@ final readonly class EphemeralChromeExecutor
 
         try {
             $page = $browser->createPage();
+            $observer = new ChromeDocumentStatusObserver($page);
+
             $navigation = $page->navigate($url);
 
             $timeoutMs = $this->settings->chromeTimeoutMs();
 
             try {
                 $navigation->waitForNavigation(Page::NETWORK_IDLE, $timeoutMs);
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
+                throw new \RuntimeException(sprintf('Chrome navigation failed for URL %s', $url), 0, $exception);
             }
 
             $this->simulateHumanScroll($page);
@@ -72,7 +75,12 @@ final readonly class EphemeralChromeExecutor
                 $currentUrl = $url;
             }
 
-            return new Response(200, $currentUrl, $content, []);
+            $documentStatus = $observer->status();
+            if ($documentStatus === null) {
+                throw new \RuntimeException(sprintf('No main-frame document response for URL %s', $url));
+            }
+
+            return new Response($documentStatus, $currentUrl, $content, []);
         } finally {
             $browser->close();
             $this->delayer->delayAfterChromeClose();

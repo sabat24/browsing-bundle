@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sabat24\Browsing\Tests;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Sabat24\Browsing\BrowsingContext;
 use Sabat24\Browsing\BrowsingContextFactory;
@@ -162,6 +163,114 @@ final class BrowsingContextFactoryChromeTest extends KernelTestCase
         self::assertStringContainsString('<h1>fixture</h1>', $response->content);
         self::assertStringNotContainsString(self::PRIMARY_XHR_BODY, $response->content);
         self::assertSame([], $response->cookies);
+    }
+
+    /**
+     * @return iterable<string, array{ChromeLifecycle}>
+     */
+    public static function chromeGetLifecycles(): iterable
+    {
+        yield 'ephemeral' => [ChromeLifecycle::Ephemeral];
+        yield 'named_persistent' => [ChromeLifecycle::NamedPersistent];
+        yield 'long_lived' => [ChromeLifecycle::LongLived];
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChrome4xxReturnsDocumentStatus(ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->openChromeGet('chrome-401', $lifecycle);
+        try {
+            $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/401');
+
+            self::assertSame(401, $response->status);
+            self::assertStringContainsString('status-401', $response->content);
+        } finally {
+            $this->closeChromeGet($context, $lifecycle);
+        }
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChrome5xxReturnsDocumentStatus(ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->openChromeGet('chrome-503', $lifecycle);
+        try {
+            $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/status/503');
+
+            self::assertSame(503, $response->status);
+            self::assertStringContainsString('status-503', $response->content);
+        } finally {
+            $this->closeChromeGet($context, $lifecycle);
+        }
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChromeRedirectsReportFinalDocument(ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->openChromeGet('chrome-redirect', $lifecycle);
+        try {
+            $response = $context->browse()->get(HttpFixtureServer::baseUrl() . '/redirect-a');
+
+            self::assertSame(200, $response->status);
+            self::assertStringContainsString('/page', $response->url);
+            self::assertStringContainsString('<h1>fixture</h1>', $response->content);
+        } finally {
+            $this->closeChromeGet($context, $lifecycle);
+        }
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChromeNavigationTimeoutThrows(ChromeLifecycle $lifecycle): void
+    {
+        $kernel = new BotPreventionConfigKernel('test', true, [
+            'chrome' => [
+                'timeout_ms' => 500,
+            ],
+        ]);
+        $kernel->boot();
+        $context = null;
+        try {
+            $factory = $kernel->getContainer()->get(BrowsingContextFactory::class);
+            self::assertInstanceOf(BrowsingContextFactory::class, $factory);
+            $context = $factory->open(
+                ContextKey::fromString('chrome-nav-timeout-' . $lifecycle->value . '-' . uniqid('', true)),
+                new OpenOptions(
+                    transport: Transport::Chrome,
+                    lifecycle: $lifecycle,
+                ),
+            );
+
+            $this->expectException(\RuntimeException::class);
+            $context->browse()->get(HttpFixtureServer::baseUrl() . '/html-then-hang');
+        } finally {
+            if ($context !== null) {
+                $this->closeChromeGet($context, $lifecycle);
+            }
+            $kernel->shutdown();
+        }
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChromeNetErrorThrows(ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->openChromeGet('chrome-net-error', $lifecycle);
+        try {
+            $this->expectException(\RuntimeException::class);
+            $context->browse()->get('http://127.0.0.1:1/closed');
+        } finally {
+            $this->closeChromeGet($context, $lifecycle);
+        }
+    }
+
+    #[DataProvider('chromeGetLifecycles')]
+    public function testBrowseGetChromeWithoutDocumentResponseThrows(ChromeLifecycle $lifecycle): void
+    {
+        $context = $this->openChromeGet('chrome-no-document', $lifecycle);
+        try {
+            $this->expectException(\RuntimeException::class);
+            $context->browse()->get('about:blank');
+        } finally {
+            $this->closeChromeGet($context, $lifecycle);
+        }
     }
 
     public function testBrowsePostOnChromeThrows(): void
@@ -332,6 +441,22 @@ final class BrowsingContextFactoryChromeTest extends KernelTestCase
         self::assertSame([], $response->cookies);
     }
 
+    public function testCaptureNetworkReturnsCapturedBodyStatus(): void
+    {
+        $context = $this->browsingContextFactory->open(
+            ContextKey::fromString('chrome-capture-status'),
+            new OpenOptions(transport: Transport::Chrome),
+        );
+
+        $response = $context->scrape()->captureNetwork(
+            HttpFixtureServer::baseUrl() . '/xhr-missing-page',
+            NetworkKeep::contains('/xhr/missing'),
+        );
+
+        self::assertSame(404, $response->status);
+        self::assertSame('{"capture":"missing"}', $response->content);
+    }
+
     public function testCaptureNetworkAcceptsCustomKeepClosure(): void
     {
         $context = $this->browsingContextFactory->open(
@@ -427,6 +552,41 @@ final class BrowsingContextFactoryChromeTest extends KernelTestCase
 
             $read = $context->browse()->get($base . '/session-read');
             self::assertStringContainsString('from-first-get', $read->content);
+        } finally {
+            $context->close();
+        }
+    }
+
+    public function testLongLivedChromeGetReportsEachDocumentStatus(): void
+    {
+        $context = $this->openLongLived('long-lived-status-reuse-' . uniqid('', true));
+        $base = HttpFixtureServer::baseUrl();
+
+        try {
+            $ok = $context->browse()->get($base . '/page');
+            self::assertSame(200, $ok->status);
+            self::assertStringContainsString('<h1>fixture</h1>', $ok->content);
+
+            $unauthorized = $context->browse()->get($base . '/status/401');
+            self::assertSame(401, $unauthorized->status);
+            self::assertStringContainsString('status-401', $unauthorized->content);
+
+            $unavailable = $context->browse()->get($base . '/status/503');
+            self::assertSame(503, $unavailable->status);
+            self::assertStringContainsString('status-503', $unavailable->content);
+
+            $again = $context->browse()->get($base . '/page');
+            self::assertSame(200, $again->status);
+
+            try {
+                $context->browse()->get('about:blank');
+                self::fail('about:blank must throw');
+            } catch (\RuntimeException) {
+            }
+
+            $afterBlank = $context->browse()->get($base . '/status/401');
+            self::assertSame(401, $afterBlank->status);
+            self::assertStringContainsString('status-401', $afterBlank->content);
         } finally {
             $context->close();
         }
@@ -676,6 +836,24 @@ final class BrowsingContextFactoryChromeTest extends KernelTestCase
             self::assertStringContainsString('<h1>fixture</h1>', $response->content);
         } finally {
             $again->close();
+        }
+    }
+
+    private function openChromeGet(string $prefix, ChromeLifecycle $lifecycle): BrowsingContext
+    {
+        return $this->browsingContextFactory->open(
+            ContextKey::fromString($prefix . '-' . $lifecycle->value . '-' . uniqid('', true)),
+            new OpenOptions(
+                transport: Transport::Chrome,
+                lifecycle: $lifecycle,
+            ),
+        );
+    }
+
+    private function closeChromeGet(BrowsingContext $context, ChromeLifecycle $lifecycle): void
+    {
+        if ($lifecycle === ChromeLifecycle::LongLived) {
+            $context->close();
         }
     }
 

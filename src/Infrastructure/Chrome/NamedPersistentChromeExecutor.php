@@ -15,7 +15,6 @@ use Sabat24\Browsing\Cookie;
 use Sabat24\Browsing\CookieProvider;
 use Sabat24\Browsing\Infrastructure\BotPrevention\BotPreventionDelayer;
 use Sabat24\Browsing\Infrastructure\Config\BrowsingSettings;
-use Sabat24\Browsing\Infrastructure\Http\UrlResolver;
 use Sabat24\Browsing\Response;
 
 final readonly class NamedPersistentChromeExecutor
@@ -71,9 +70,9 @@ final readonly class NamedPersistentChromeExecutor
 
         try {
             $page = $browser->createPage();
-            $domain = UrlResolver::extractHost($url);
-
-            $page->getSession()->sendMessageSync(new Message('Network.enable'));
+            $host = parse_url($url, PHP_URL_HOST);
+            $domain = is_string($host) ? $host : '';
+            $observer = new ChromeDocumentStatusObserver($page);
             $page->getSession()->sendMessageSync(new Message('Network.clearBrowserCookies'));
             $this->injectCookies($page, $cookieProvider, $key, $domain);
 
@@ -82,7 +81,8 @@ final readonly class NamedPersistentChromeExecutor
 
             try {
                 $navigation->waitForNavigation(Page::NETWORK_IDLE, $timeoutMs);
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
+                throw new \RuntimeException(sprintf('Chrome navigation failed for URL %s', $url), 0, $exception);
             }
 
             $this->simulateHumanScroll($page);
@@ -94,10 +94,15 @@ final readonly class NamedPersistentChromeExecutor
                 $currentUrl = $url;
             }
 
+            $documentStatus = $observer->status();
+            if ($documentStatus === null) {
+                throw new \RuntimeException(sprintf('No main-frame document response for URL %s', $url));
+            }
+
             $cookies = $this->exportCookies($page, $domain);
             $this->persistCookies($cookieProvider, $key, $cookies);
 
-            return new Response(200, $currentUrl, $content, $cookies);
+            return new Response($documentStatus, $currentUrl, $content, $cookies);
         } finally {
             $browser->close();
             $this->delayer->delayAfterChromeClose();

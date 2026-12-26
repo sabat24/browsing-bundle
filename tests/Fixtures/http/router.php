@@ -18,6 +18,28 @@ if ($path === '/slow') {
     return;
 }
 
+if ($path === '/html-then-hang') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>early</h1><img src="/hang-subresource" alt=""></body></html>';
+
+    return;
+}
+
+if ($path === '/hang-subresource') {
+    header('Content-Type: image/gif');
+    for ($i = 0; $i < 30; ++$i) {
+        if (connection_aborted()) {
+            return;
+        }
+
+        usleep(100_000);
+    }
+
+    echo 'late';
+
+    return;
+}
+
 if ($path === '/redirect-a') {
     $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
     if (!is_string($host)) {
@@ -131,10 +153,27 @@ if ($path === '/xhr/decoy') {
     return;
 }
 
+if ($path === '/xhr/missing') {
+    http_response_code(404);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo '{"capture":"missing"}';
+
+    return;
+}
+
 if ($path === '/xhr-page') {
     header('Content-Type: text/html; charset=UTF-8');
     echo '<html><body><h1>fixture</h1>'
         . '<script>fetch("/xhr/primary").then(() => fetch("/xhr/decoy"));</script>'
+        . '</body></html>';
+
+    return;
+}
+
+if ($path === '/xhr-missing-page') {
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<html><body><h1>missing-xhr</h1>'
+        . '<script>fetch("/xhr/missing");</script>'
         . '</body></html>';
 
     return;

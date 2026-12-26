@@ -10,7 +10,6 @@ use Sabat24\Browsing\BrowsingContextFactory;
 use Sabat24\Browsing\ChromeLifecycle;
 use Sabat24\Browsing\ContextKey;
 use Sabat24\Browsing\OpenOptions;
-use Sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
 use Sabat24\Browsing\NetworkKeep;
 use Sabat24\Browsing\Tests\Fixture\HttpFixtureServer;
 use Sabat24\Browsing\Tests\Support\ChromeTestRequirements;
@@ -71,6 +70,37 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
         self::assertGreaterThanOrEqual(80, $elapsedMs);
 
         $kernel->shutdown();
+    }
+
+    public function testInjectedSleeperIsTheInstanceTheTestOwns(): void
+    {
+        $config = [
+            'bot_prevention' => [
+                'delay_min_ms' => 80,
+                'delay_max_ms' => 80,
+            ],
+        ];
+
+        $defaultKernel = new BotPreventionConfigKernel('test', true, $config);
+        $defaultKernel->boot();
+        $defaultFactory = $defaultKernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $defaultFactory);
+        $defaultFactory->open(ContextKey::fromString('delay-default-sleeper'))
+            ->browse()
+            ->get(HttpFixtureServer::baseUrl() . '/page');
+        $defaultKernel->shutdown();
+
+        $sleeper = new RecordingMillisecondsSleeper();
+        $recordingKernel = new BotPreventionConfigKernel('test', true, $config, $sleeper);
+        $recordingKernel->boot();
+        $recordingFactory = $recordingKernel->getContainer()->get(BrowsingContextFactory::class);
+        self::assertInstanceOf(BrowsingContextFactory::class, $recordingFactory);
+        $recordingFactory->open(ContextKey::fromString('delay-injected-sleeper'))
+            ->browse()
+            ->get(HttpFixtureServer::baseUrl() . '/page');
+
+        self::assertContains(80, $sleeper->recorded);
+        $recordingKernel->shutdown();
     }
 
     public function testHttpDefaultHeadersFromExtension(): void
@@ -203,15 +233,13 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
     public function testChromeCooldownAfterCloseIsConfigurable(): void
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
+        $sleeper = new RecordingMillisecondsSleeper();
         $kernel = new BotPreventionConfigKernel('test', true, [
             'bot_prevention' => [
                 'chrome_cooldown_ms' => 80,
             ],
-        ], recordingSleeper: true);
+        ], $sleeper);
         $kernel->boot();
-
-        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
-        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
 
         $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
         self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
@@ -239,16 +267,14 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
     public function testDelayAppliesToLongLivedGet(): void
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
+        $sleeper = new RecordingMillisecondsSleeper();
         $kernel = new BotPreventionConfigKernel('test', true, [
             'bot_prevention' => [
                 'delay_min_ms' => 80,
                 'delay_max_ms' => 80,
             ],
-        ], recordingSleeper: true);
+        ], $sleeper);
         $kernel->boot();
-
-        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
-        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
 
         $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
         self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
@@ -274,15 +300,13 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
     public function testCloseCooldownDoesNotRunPerLongLivedGet(): void
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
+        $sleeper = new RecordingMillisecondsSleeper();
         $kernel = new BotPreventionConfigKernel('test', true, [
             'bot_prevention' => [
                 'chrome_cooldown_ms' => 80,
             ],
-        ], recordingSleeper: true);
+        ], $sleeper);
         $kernel->boot();
-
-        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
-        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
 
         $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
         self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);
@@ -310,16 +334,14 @@ final class BrowsingContextFactoryBotPreventionTest extends KernelTestCase
     public function testBrowseActsDoNotTakeDelayBeforeRequest(): void
     {
         ChromeTestRequirements::requireChromeOrSkip($this);
+        $sleeper = new RecordingMillisecondsSleeper();
         $kernel = new BotPreventionConfigKernel('test', true, [
             'bot_prevention' => [
                 'delay_min_ms' => 80,
                 'delay_max_ms' => 80,
             ],
-        ], recordingSleeper: true);
+        ], $sleeper);
         $kernel->boot();
-
-        $sleeper = $kernel->getContainer()->get(MillisecondsSleeper::class);
-        self::assertInstanceOf(RecordingMillisecondsSleeper::class, $sleeper);
 
         $browsingContextFactory = $kernel->getContainer()->get(BrowsingContextFactory::class);
         self::assertInstanceOf(BrowsingContextFactory::class, $browsingContextFactory);

@@ -6,7 +6,7 @@ namespace Sabat24\Browsing\Tests;
 
 use Sabat24\Browsing\BrowsingBundle;
 use Sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper;
-use Sabat24\Browsing\Tests\Support\RecordingMillisecondsSleeper;
+use Sabat24\Browsing\Infrastructure\BotPrevention\Sleeper;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;
@@ -25,7 +25,7 @@ final class BotPreventionConfigKernel extends BaseKernel
         string $environment,
         bool $debug,
         private readonly array $browsingConfig,
-        private readonly bool $recordingSleeper = false,
+        private readonly ?Sleeper $sleeper = null,
     ) {
         parent::__construct($environment, $debug);
     }
@@ -36,6 +36,16 @@ final class BotPreventionConfigKernel extends BaseKernel
             new FrameworkBundle(),
             new BrowsingBundle(),
         ];
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+        if ($this->container === null) {
+            throw new \RuntimeException('Kernel booted without a container.');
+        }
+
+        $this->container->set(Sleeper::class, $this->sleeper ?? new MillisecondsSleeper());
     }
 
     protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
@@ -60,20 +70,18 @@ final class BotPreventionConfigKernel extends BaseKernel
 
         $container->loadFromExtension('browsing', $config);
         $container->setParameter('kernel.project_dir', $this->getProjectDir());
-
-        if ($this->recordingSleeper) {
-            $container
-                ->register(MillisecondsSleeper::class, RecordingMillisecondsSleeper::class)
-                ->setAutowired(false)
-                ->setPublic(true);
+        if ($container->hasAlias(Sleeper::class)) {
+            $container->removeAlias(Sleeper::class);
         }
+
+        $container->register(Sleeper::class)->setSynthetic(true);
     }
 
     public function getCacheDir(): string
     {
         $suffix = md5(serialize($this->browsingConfig));
 
-        return $this->getProjectDir() . '/var/cache/' . $this->environment . '-bot-' . $suffix;
+        return $this->getProjectDir() . '/var/cache/' . $this->environment . '-bot-sleeper-' . $suffix;
     }
 
     public function getLogDir(): string

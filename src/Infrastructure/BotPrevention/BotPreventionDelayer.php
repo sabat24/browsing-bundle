@@ -10,7 +10,7 @@ final readonly class BotPreventionDelayer
 {
     public function __construct(
         private BrowsingSettings $settings,
-        private MillisecondsSleeper $sleeper,
+        private Sleeper $sleeper,
     ) {
     }
 

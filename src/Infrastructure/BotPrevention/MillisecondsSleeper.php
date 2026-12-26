@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sabat24\Browsing\Infrastructure\BotPrevention;
 
-class MillisecondsSleeper
+final class MillisecondsSleeper implements Sleeper
 {
     public function sleep(int $milliseconds): void
     {

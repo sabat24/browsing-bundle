@@ -23,6 +23,9 @@ services:
         arguments:
             $storageDir: '%browsing.identity_dir%'
 
+    Sabat24\Browsing\Infrastructure\BotPrevention\Sleeper:
+        alias: Sabat24\Browsing\Infrastructure\BotPrevention\MillisecondsSleeper
+
     Sabat24\Browsing\CookieProvider:
         alias: Sabat24\Browsing\Infrastructure\Cookie\FilesystemCookieProvider
 

@@ -17,7 +17,12 @@ final class LongLivedChromeExecutor
     private const int DISCONNECT_POLL_MICROSECONDS = 200_000;
 
     /**
-     * @var array<string, array{browser: Browser, page: Page, headful: bool}>
+     * @var array<string, array{
+     *     browser: Browser,
+     *     page: Page,
+     *     headful: bool,
+     *     documentStatus: ChromeDocumentStatusObserver
+     * }>
      */
     private array $chromeByKey = [];
 
@@ -38,12 +43,16 @@ final class LongLivedChromeExecutor
         bool $headful,
     ): Response {
         $page = $this->page($key, $userAgent, $headful);
+        $observer = $this->chromeByKey[$key->value]['documentStatus'];
+        $observer->reset();
+
         $navigation = $page->navigate($url);
         $timeoutMs = $this->settings->chromeTimeoutMs();
 
         try {
             $navigation->waitForNavigation(Page::NETWORK_IDLE, $timeoutMs);
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            throw new \RuntimeException(sprintf('Chrome navigation failed for URL %s', $url), 0, $exception);
         }
 
         $html = $page->evaluate('document.documentElement.outerHTML')->getReturnValue();
@@ -55,7 +64,12 @@ final class LongLivedChromeExecutor
 
         $this->rememberLoaderId($key, $page);
 
-        return new Response(200, $currentUrl, $content, []);
+        $documentStatus = $observer->status();
+        if ($documentStatus === null) {
+            throw new \RuntimeException(sprintf('No main-frame document response for URL %s', $url));
+        }
+
+        return new Response($documentStatus, $currentUrl, $content, []);
     }
 
     /**
@@ -326,6 +340,7 @@ final class LongLivedChromeExecutor
             'browser' => $browser,
             'page' => $page,
             'headful' => $headful,
+            'documentStatus' => new ChromeDocumentStatusObserver($page),
         ];
 
         return $page;
